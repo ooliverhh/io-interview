@@ -1570,7 +1570,18 @@ def is_admin(uid):
 
 def trial_available(uid):
     row = db().execute("SELECT trial_used FROM users WHERE id=?", (uid,)).fetchone()
-    return row is not None and row["trial_used"] == 0
+    if row is None:
+        return False
+    try:
+        val = row["trial_used"]
+    except (IndexError, KeyError):
+        return True
+    if val is None:
+        return True
+    try:
+        return int(val) == 0
+    except (TypeError, ValueError):
+        return True
 
 
 def can_practice(uid):
@@ -1581,9 +1592,12 @@ def member():
     u = user()
     if not u:
         abort(401, "請先登入。")
-    if not can_practice(u["id"]):
-        abort(403, "免費試用已用完，請購買練習通行證。")
-    return u["id"]
+    uid = u["id"]
+    if paid(uid):
+        return uid
+    if trial_available(uid):
+        return uid
+    abort(403, f"免費試用已用完（用戶：{u['name']}）。請購買練習通行證，或請管理員在 /admin 開通。")
 
 
 @app.before_request
@@ -2558,10 +2572,15 @@ def get_framework(run_start, idx):
 def start():
     uid = member()
     is_trial = 0
-    if not paid(uid):
+       if not paid(uid):
+        cols = {r["name"] for r in db().execute("PRAGMA table_info(users)").fetchall()}
+        if "trial_used" not in cols:
+            with db():
+                db().execute("ALTER TABLE users ADD COLUMN trial_used INTEGER NOT NULL DEFAULT 0")
         with db():
             cur = db().execute(
-                "UPDATE users SET trial_used=1 WHERE id=? AND trial_used=0", (uid,))
+                "UPDATE users SET trial_used=1 WHERE id=? AND (trial_used=0 OR trial_used IS NULL)",
+                (uid,))
             if cur.rowcount == 0:
                 abort(403, "免費試用已用完，請購買練習通行證。")
         is_trial = 1
