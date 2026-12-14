@@ -1,5 +1,5 @@
 # io-interview
- import json
+import json
 import math
 import os
 import random
@@ -8,57 +8,136 @@ import secrets
 import sqlite3
 import time
 import urllib.request
+
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import stripe
+
 from flask import (
-    Flask, abort, g, redirect, render_template_string, request, session,
-    send_file, url_for
+    Flask,
+    abort,
+    g,
+    redirect,
+    render_template_string,
+    request,
+    session,
+    send_file,
+    send_from_directory,
+    url_for,
+    flash,
 )
-from werkzeug.security import check_password_hash, generate_password_hash
 
+from werkzeug.security import (
+    generate_password_hash,
+    check_password_hash,
+)
 
-# ---------- Configuration ----------
+# ============================================================
+# CONFIGURATION
+# ============================================================
 
 ROOT = Path(__file__).resolve().parent
 
-# Data directory: local by default, /var/data on Render, /data on Railway
-DATA_DIR = Path(os.getenv("DATA_DIR", str(ROOT)))
+DATA_DIR = Path(
+    os.getenv("DATA_DIR", str(ROOT))
+).resolve()
+
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-BASE = os.getenv("BASE_URL", "http://127.0.0.1:5000").rstrip("/")
-DB = Path(os.getenv("DB_PATH", str(DATA_DIR / "shop.sqlite3")))
-EXTRA = ROOT / "extra_questions.json"
-PRICE = 9900
-HK = timezone(timedelta(hours=8))
-ADMIN_USER = os.getenv("ADMIN_USER", "admin").strip().casefold()
+DB = Path(
+    os.getenv("DB_PATH", str(DATA_DIR / "shop.sqlite3"))
+).resolve()
+
+DB.parent.mkdir(parents=True, exist_ok=True)
 
 AUDIO_DIR = DATA_DIR / "audio"
 PROOF_DIR = DATA_DIR / "proofs"
 QR_DIR = DATA_DIR / "qr"
-for _d in (AUDIO_DIR, PROOF_DIR, QR_DIR):
-    _d.mkdir(parents=True, exist_ok=True)
+VIDEO_DIR = DATA_DIR / "videos"
+BACKUP_DIR = DATA_DIR / "backups"
 
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
-OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip()
+EXTRA = ROOT / "extra_questions.json"
+
+for directory in (
+    AUDIO_DIR,
+    PROOF_DIR,
+    QR_DIR,
+    VIDEO_DIR,
+    BACKUP_DIR,
+):
+    directory.mkdir(parents=True, exist_ok=True)
+
+
+BASE = os.getenv(
+    "BASE_URL", "http://127.0.0.1:5000"
+).rstrip("/")
+
+HK = timezone(timedelta(hours=8))
+
+PRICE = 9900
+
+ADMIN_USER = os.getenv(
+    "ADMIN_USER", "admin"
+).strip().casefold()
+
+ADMIN_PASSWORD = os.getenv(
+    "ADMIN_PASSWORD", ""
+)
+
+OPENAI_API_KEY = os.getenv(
+    "OPENAI_API_KEY", ""
+).strip()
+
+OPENAI_MODEL = os.getenv(
+    "OPENAI_MODEL", "gpt-4o-mini"
+).strip()
+
+STRIPE_KEY = os.getenv(
+    "STRIPE_SECRET_KEY", ""
+).strip()
+
+WEBHOOK_SECRET = os.getenv(
+    "STRIPE_WEBHOOK_SECRET", ""
+).strip()
+
+STRIPE_ENABLED = bool(
+    STRIPE_KEY and WEBHOOK_SECRET
+)
+
+stripe.api_key = STRIPE_KEY
+
+LIVE = STRIPE_KEY.startswith("sk_live_")
+
+if LIVE and not BASE.startswith("https://"):
+    raise RuntimeError(
+        "Live Stripe payments require HTTPS BASE_URL."
+    )
+
+
+APP_SECRET = os.getenv("APP_SECRET", "")
+
+if len(APP_SECRET) < 32:
+    raise RuntimeError(
+        "APP_SECRET must contain at least 32 characters."
+    )
+
 
 app = Flask(__name__, static_folder=None)
+
 app.config.update(
-    SECRET_KEY=os.environ["APP_SECRET"],
+    SECRET_KEY=APP_SECRET,
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=BASE.startswith("https://"),
-    MAX_CONTENT_LENGTH=15_000_000,
+    MAX_CONTENT_LENGTH=105 * 1024 * 1024,
 )
-if len(app.secret_key) < 32:
-    raise RuntimeError("Use a randomly generated APP_SECRET of at least 32 characters.")
 
-stripe.api_key = os.environ["STRIPE_SECRET_KEY"]
-WEBHOOK_SECRET = os.environ["STRIPE_WEBHOOK_SECRET"]
-LIVE = stripe.api_key.startswith("sk_live_")
-if LIVE and not BASE.startswith("https://"):
-    raise RuntimeError("Live payments require an HTTPS BASE_URL.")
+VIDEO_LIMIT = 100 * 1024 * 1024
+FILE_LIMIT = 15 * 1024 * 1024
+# ============================================================
+# INTERVIEW PLAN
+# ============================================================
 
 PLAN = [
     ("intro", "自我介紹", 1, 180),
@@ -68,7 +147,114 @@ PLAN = [
     ("department", "部門題", 2, 180),
     ("national", "國情題", 1, 180),
 ]
-TOTAL = sum(count * seconds for _, _, count, seconds in PLAN)
+
+TOTAL = sum(
+    count * seconds
+    for _, _, count, seconds in PLAN
+)
+
+QUESTION_COUNT = sum(
+    count for _, _, count, _ in PLAN
+)
+
+SECTIONS = {
+    key: label
+    for key, label, _, _ in PLAN
+}
+
+
+============================================================
+# DATABASE
+# ============================================================
+
+def db():
+    if "db" not in g:
+        g.db = sqlite3.connect(
+            DB,
+            timeout=30
+        )
+
+        g.db.row_factory = sqlite3.Row
+
+        g.db.execute("PRAGMA foreign_keys=ON")
+        g.db.execute("PRAGMA busy_timeout=30000")
+
+    return g.db
+
+
+@app.teardown_appcontext
+def close_db(error=None):
+    connection = g.pop("db", None)
+
+    if connection is not None:
+        connection.close()
+
+
+def one(sql, args=()):
+    return db().execute(sql, args).fetchone()
+
+
+def all_rows(sql, args=()):
+    return db().execute(sql, args).fetchall()
+
+
+def setting(key, default=""):
+    row = one(
+        "SELECT value FROM settings WHERE key=?",
+        (key,)
+    )
+
+    return row["value"] if row else default
+
+
+def save_setting(key, value):
+    db().execute(
+        """
+        INSERT INTO settings(key,value)
+        VALUES (?,?)
+        ON CONFLICT(key)
+        DO UPDATE SET value=excluded.value
+        """,
+        (key, str(value))
+    )
+
+
+def encode(value):
+    return json.dumps(
+        value,
+        ensure_ascii=False
+    )
+
+
+def parse_follow(raw):
+    if isinstance(raw, list):
+        return [
+            str(x).strip()
+            for x in raw
+            if str(x).strip()
+        ]
+
+    if not raw:
+        return []
+
+    try:
+        parsed = json.loads(raw)
+
+        if isinstance(parsed, list):
+            return [
+                str(x).strip()
+                for x in parsed
+                if str(x).strip()
+            ]
+
+    except (ValueError, TypeError):
+        pass
+
+    return [
+        line.strip()
+        for line in str(raw).splitlines()
+        if line.strip()
+    ]
 
 
 # ---------- Question bank ----------
@@ -1172,573 +1358,1175 @@ BANK = [
 ]
 
 
-# ---------- Helper: parse follow ----------
+# ============================================================
+# DATABASE INITIALIZATION AND MIGRATION
+# ============================================================
 
-def _parse_follow(raw):
-    if raw is None:
-        return []
-    if isinstance(raw, list):
-        return [str(x) for x in raw if str(x).strip()]
-    s = str(raw).strip()
-    if not s:
-        return []
-    try:
-        parsed = json.loads(s)
-        if isinstance(parsed, list):
-            return [str(x) for x in parsed if str(x).strip()]
-    except Exception:
-        pass
-    return [line.strip() for line in s.splitlines() if line.strip()]
+REPAIR_KEY = "migration_free_trial_repair_v2"
 
 
-app.jinja_env.globals["parse_follow"] = _parse_follow
+def initialize_database():
+    conn = db()
 
+    conn.executescript("""
+    CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY,
+        name TEXT UNIQUE NOT NULL,
+        pwd TEXT NOT NULL,
+        trial_used INTEGER NOT NULL DEFAULT 0
+    );
 
-# ---------- Auto-generation ----------
+    CREATE TABLE IF NOT EXISTS orders (
+        ref TEXT PRIMARY KEY,
+        uid INTEGER NOT NULL REFERENCES users(id),
+        amount INTEGER NOT NULL,
+        paid INTEGER NOT NULL DEFAULT 0,
+        checkout TEXT UNIQUE
+    );
 
-TEMPLATES = {
-    "intro": [
-        ("請用一分鐘介紹自己，並講出你想做入境事務主任嘅原因。",
-         "用具體例子組織答案：背景 → 一次經歷 → 你嘅行動 → 結果。"),
-    ],
-    "personal": [
-        ("講一次你同團隊成員意見不合，最後點解決。",
-         "描述分歧、你聽咗對方咩、你點協調、最後結果。"),
-    ],
-    "situation": [
-        ("一位市民情緒激動，要求你即時處理一項唔符合程序嘅申請。你會點回應？",
-         "先穩定情緒、清楚解釋程序、提供可行選項、記錄跟進。"),
-    ],
-    "department": [
-        ("入境處嘅管制部同執法部有咩分別？",
-         "管制部負責口岸出入境管制；執法部負責調查、拘捕、遣送等執法工作。"),
-    ],
-    "national": [
-        ("你點理解「一國兩制」對入境處工作嘅意義？",
-         "「一國兩制」下香港保留獨立出入境管制，同時要配合國家安全同整體發展。"),
-    ],
-}
+    CREATE TABLE IF NOT EXISTS runs (
+        uid INTEGER PRIMARY KEY REFERENCES users(id),
+        start REAL NOT NULL,
+        cards TEXT NOT NULL,
+        finished INTEGER NOT NULL DEFAULT 0,
+        is_trial INTEGER NOT NULL DEFAULT 0,
+        skipped TEXT NOT NULL DEFAULT '[]',
+        time_offset REAL NOT NULL DEFAULT 0
+    );
 
+    CREATE TABLE IF NOT EXISTS questions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        section TEXT NOT NULL,
+        question TEXT NOT NULL,
+        answer TEXT NOT NULL,
+        follow TEXT NOT NULL DEFAULT '[]',
+        framework TEXT NOT NULL DEFAULT '',
+        published TEXT NOT NULL DEFAULT '',
+        source TEXT NOT NULL DEFAULT '',
+        enabled INTEGER NOT NULL DEFAULT 1
+    );
 
-def _call_openai(prompt, max_tokens=800):
-    if not OPENAI_API_KEY:
-        raise RuntimeError("OPENAI_API_KEY not set")
-    payload = json.dumps({
-        "model": OPENAI_MODEL,
-        "messages": [
-            {"role": "system", "content": "You write interview practice questions for "
-             "Hong Kong Immigration Department officer candidates. Reply with JSON only."},
-            {"role": "user", "content": prompt},
-        ],
-        "temperature": 0.7,
-        "max_tokens": max_tokens,
-    }).encode("utf-8")
-    req = urllib.request.Request(
-        "https://api.openai.com/v1/chat/completions",
-        data=payload,
-        headers={
-            "Authorization": f"Bearer {OPENAI_API_KEY}",
-            "Content-Type": "application/json",
+    CREATE TABLE IF NOT EXISTS responses (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        uid INTEGER NOT NULL REFERENCES users(id),
+        run_start REAL NOT NULL,
+        card_idx INTEGER NOT NULL,
+        text TEXT NOT NULL DEFAULT '',
+        audio_file TEXT NOT NULL DEFAULT '',
+        updated REAL NOT NULL,
+        score INTEGER,
+        comment TEXT NOT NULL DEFAULT '',
+        scored_by INTEGER REFERENCES users(id),
+        scored_at REAL,
+        question_text TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE UNIQUE INDEX IF NOT EXISTS resp_key
+    ON responses(uid,run_start,card_idx);
+
+    CREATE TABLE IF NOT EXISTS payment_proofs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        uid INTEGER NOT NULL REFERENCES users(id),
+        filename TEXT NOT NULL,
+        original_name TEXT NOT NULL DEFAULT '',
+        mime TEXT NOT NULL DEFAULT '',
+        amount INTEGER NOT NULL DEFAULT 0,
+        note TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'pending',
+        created REAL NOT NULL,
+        reviewed_by INTEGER REFERENCES users(id),
+        reviewed_at REAL
+    );
+
+    CREATE TABLE IF NOT EXISTS settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL DEFAULT ''
+    );
+    """)
+
+    migrations = {
+        "users": {
+            "trial_used": "INTEGER NOT NULL DEFAULT 0",
         },
-        method="POST",
+        "runs": {
+            "is_trial": "INTEGER NOT NULL DEFAULT 0",
+            "skipped": "TEXT NOT NULL DEFAULT '[]'",
+            "time_offset": "REAL NOT NULL DEFAULT 0",
+        },
+        "questions": {
+            "framework": "TEXT NOT NULL DEFAULT ''",
+            "published": "TEXT NOT NULL DEFAULT ''",
+            "source": "TEXT NOT NULL DEFAULT ''",
+            "enabled": "INTEGER NOT NULL DEFAULT 1",
+        },
+        "responses": {
+            "score": "INTEGER",
+            "comment": "TEXT NOT NULL DEFAULT ''",
+            "scored_by": "INTEGER REFERENCES users(id)",
+            "scored_at": "REAL",
+            "question_text": "TEXT NOT NULL DEFAULT ''",
+        },
+    }
+
+    with conn:
+        conn.execute("BEGIN IMMEDIATE")
+
+        for table, fields in migrations.items():
+            columns = {
+                row["name"]
+                for row in conn.execute(
+                    f"PRAGMA table_info({table})"
+                )
+            }
+
+            for column, definition in fields.items():
+                if column not in columns:
+                    conn.execute(
+                        f"ALTER TABLE {table} "
+                        f"ADD COLUMN {column} {definition}"
+                    )
+
+        defaults = {
+            "payment_instructions":
+                "請先由管理員設定轉數快收款資料。",
+            "payment_qr": "",
+            "demo_video": "",
+            "demo_title": "模擬面試示範影片",
+            "demo_description":
+                "觀看示範，了解模擬面試流程及作答方法。",
+        }
+
+        for key, value in defaults.items():
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO settings(key,value)
+                VALUES (?,?)
+                """,
+                (key, value)
+            )
+
+        if not one("SELECT 1 FROM questions LIMIT 1"):
+            for section, q, a, follow, framework in STARTER_BANK:
+                conn.execute(
+                    """
+                    INSERT INTO questions(
+                        section,question,answer,follow,framework
+                    )
+                    VALUES (?,?,?,?,?)
+                    """,
+                    (
+                        section,
+                        q,
+                        a,
+                        encode(follow),
+                        framework
+                    )
+                )
+
+        # Create an administrator on a new installation only
+        # when an administrator password has been configured.
+        if ADMIN_PASSWORD and not one(
+            "SELECT id FROM users WHERE name=?",
+            (ADMIN_USER,)
+        ):
+            if len(ADMIN_PASSWORD) < 12:
+                raise RuntimeError(
+                    "ADMIN_PASSWORD must be at least 12 characters."
+                )
+
+            conn.execute(
+                "INSERT INTO users(name,pwd) VALUES (?,?)",
+                (
+                    ADMIN_USER,
+                    generate_password_hash(ADMIN_PASSWORD)
+                )
+            )
+
+
+def repair_trials_once():
+    """
+    OPTION B:
+    Restore unpaid users who have no interview record
+    but were marked as having used their trial.
+    """
+
+    if setting(REPAIR_KEY):
+        return
+
+    conn = db()
+
+    stamp = datetime.now(HK).strftime(
+        "%Y%m%d_%H%M%S_%f"
     )
-    with urllib.request.urlopen(req, timeout=30) as r:
-        data = json.loads(r.read().decode("utf-8"))
-    return data["choices"][0]["message"]["content"]
 
+    backup_path = BACKUP_DIR / (
+        f"before_trial_repair_{stamp}_{os.getpid()}.sqlite3"
+    )
 
-def generate_questions_llm(section, count=3):
-    label = dict((k, v) for k, v, _, _ in PLAN).get(section, section)
-    prompt = f"""Generate {count} interview practice questions in Traditional Chinese (Hong Kong style)
-for the section: {label} ({section}).
-Each item must be a JSON object with exactly these keys:
-- "question": the question text (string)
-- "answer": a model answer / guidance (string, 2-4 sentences)
-- "follow": an array of 2 or 3 follow-up questions (strings)
-- "framework": a short thinking framework (string)
-Return ONLY a JSON array of objects, no prose, no markdown fences.
-Do not repeat questions already in the bank below.
-Existing questions:
-{json.dumps([c['question'] for c in BANK if c['section'] == section][:20], ensure_ascii=False)}
-"""
-    raw = _call_openai(prompt)
-    raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip(), flags=re.MULTILINE)
-    items = json.loads(raw)
-    out = []
-    for it in items:
-        if not isinstance(it, dict) or "question" not in it or "answer" not in it:
-            continue
-        out.append(card(section, str(it["question"]).strip(), str(it["answer"]).strip(),
-                        [str(x).strip() for x in it.get("follow", []) if str(x).strip()],
-                        framework=str(it.get("framework", "")).strip()))
-    return out
+    backup = sqlite3.connect(backup_path)
 
+    try:
+        conn.backup(backup)
+    finally:
+        backup.close()
 
-def generate_questions_template(section, count=3):
-    pool = TEMPLATES.get(section, [])
-    if not pool:
-        return []
-    out = []
-    for _ in range(count):
-        q, a = random.choice(pool)
-        out.append(card(section, q, a,
-                        ["你嘅答案有咩具體例子？"],
-                        framework="先講立場 → 再用具體例子 → 最後反思連繫工作。"))
-    return out
+    with conn:
+        conn.execute("BEGIN IMMEDIATE")
 
+        if setting(REPAIR_KEY):
+            return
 
-def auto_generate(section, count=3, use_llm=True):
-    if use_llm and OPENAI_API_KEY:
-        new_cards = generate_questions_llm(section, count)
-    else:
-        new_cards = generate_questions_template(section, count)
-    if not new_cards:
-        return []
-    today = datetime.now(HK).date().isoformat()
-    with db():
-        for c in new_cards:
-            pub = c.get("published") or ""
-            src = c.get("source") or ""
-            if section == "news":
-                pub = pub or today
-                src = src or "https://www.immd.gov.hk/hks/press/press_releases.html"
-            db().execute(
-                """INSERT INTO questions(section,question,answer,follow,framework,published,source,enabled)
-                   VALUES (?,?,?,?,?,?,?,1)""",
-                (c["section"], c["question"], c["answer"],
-                 json.dumps(c["follow"], ensure_ascii=False),
-                 c.get("framework", ""), pub, src))
-    return new_cards
+        result = conn.execute(
+            """
+            UPDATE users
+            SET trial_used=0
 
+            WHERE trial_used=1
 
-# ---------- Draw interview ----------
+            AND NOT EXISTS (
+                SELECT 1 FROM runs
+                WHERE runs.uid=users.id
+            )
 
-def draw_interview():
-    today = datetime.now(HK).date()
-    rows = [dict(r) for r in db().execute(
-        "SELECT * FROM questions WHERE enabled=1 ORDER BY id").fetchall()]
-    if EXTRA.exists():
-        for r in json.loads(EXTRA.read_text(encoding="utf-8")):
-            r.setdefault("id", -1)
-            r.setdefault("enabled", 1)
-            r["follow"] = _parse_follow(r.get("follow"))
-            r.setdefault("framework", "")
-            rows.append(r)
+            AND NOT EXISTS (
+                SELECT 1 FROM orders
+                WHERE orders.uid=users.id
+                AND orders.paid=1
+            )
+            """
+        )
 
-    chosen = []
-    for key, label, count, seconds in PLAN:
-        pool = {}
-        for row in rows:
-            if row["section"] != key:
-                continue
-            q = (row.get("question") or "").strip()
-            a = (row.get("answer") or "").strip()
-            if not q or not a:
-                continue
-            if key == "news":
-                pub = (row.get("published") or "").strip()
-                if not pub:
-                    continue
-                try:
-                    age = (today - date.fromisoformat(pub)).days
-                except ValueError:
-                    continue
-                if not 0 <= age <= 90:
-                    continue
-                if not (row.get("source") or "").startswith("https://"):
-                    continue
-            pool[q] = row
+        count = result.rowcount
 
-        if key == "news" and not pool:
-            fallback = card("news", "自選一宗過去九十日內嘅新聞：幾時發生？同入境工作有咩關係？",
-                            "答題框架：「［日期］，［來源］公布［已核實事實］。對［一類市民］嘅影響係［具體影響］。」",
-                            ["邊一部分係事實，邊一部分係你嘅建議？"],
-                            framework="先核實日期同來源 → 講影響 → 加自己建議。")
-            pool[fallback["question"]] = fallback
+        save_setting(
+            REPAIR_KEY,
+            encode({
+                "completed": datetime.now(HK).isoformat(),
+                "restored": count,
+                "backup": backup_path.name,
+            })
+        )
 
-        if len(pool) < count:
-            try:
-                auto_generate(key, count=count - len(pool) + 1, use_llm=False)
-                rows = [dict(r) for r in db().execute(
-                    "SELECT * FROM questions WHERE enabled=1 ORDER BY id").fetchall()]
-                for row in rows:
-                    if row["section"] == key:
-                        pool[(row.get("question") or "").strip()] = row
-            except Exception:
-                pass
-        if len(pool) < count:
-            raise ValueError(f"Not enough distinct questions in {key}")
-        for row in random.sample(list(pool.values()), count):
-            follow = _parse_follow(row.get("follow"))
-            chosen.append({**row, "follow": follow, "label": label, "seconds": seconds})
-    return chosen
-
-
-# ---------- Database ----------
-
-def db():
-    if "db" not in g:
-        g.db = sqlite3.connect(DB, timeout=10)
-        g.db.row_factory = sqlite3.Row
-        g.db.execute("PRAGMA foreign_keys=ON")
-    return g.db
-
-
-@app.teardown_appcontext
-def close_db(_error):
-    if "db" in g:
-        g.db.close()
+    print(
+        f"[FREE TRIAL REPAIR] Restored {count} accounts.",
+        flush=True
+    )
 
 
 with app.app_context():
-    db().executescript("""
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL,
-            pwd TEXT NOT NULL,
-            trial_used INTEGER NOT NULL DEFAULT 0
-        );
-        CREATE TABLE IF NOT EXISTS orders (
-            ref TEXT PRIMARY KEY, uid INTEGER NOT NULL REFERENCES users(id),
-            amount INTEGER NOT NULL, paid INTEGER NOT NULL DEFAULT 0,
-            checkout TEXT UNIQUE
-        );
-        CREATE TABLE IF NOT EXISTS runs (
-            uid INTEGER PRIMARY KEY REFERENCES users(id), start REAL NOT NULL,
-            cards TEXT NOT NULL, finished INTEGER NOT NULL DEFAULT 0,
-            is_trial INTEGER NOT NULL DEFAULT 0, skipped TEXT NOT NULL DEFAULT '[]'
-        );
-        CREATE TABLE IF NOT EXISTS questions (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            section TEXT NOT NULL,
-            question TEXT NOT NULL,
-            answer TEXT NOT NULL,
-            follow TEXT NOT NULL DEFAULT '[]',
-            framework TEXT NOT NULL DEFAULT '',
-            published TEXT NOT NULL DEFAULT '',
-            source TEXT NOT NULL DEFAULT '',
-            enabled INTEGER NOT NULL DEFAULT 1
-        );
-        CREATE TABLE IF NOT EXISTS responses (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            uid INTEGER NOT NULL REFERENCES users(id),
-            run_start REAL NOT NULL,
-            card_idx INTEGER NOT NULL,
-            text TEXT NOT NULL DEFAULT '',
-            audio_file TEXT NOT NULL DEFAULT '',
-            updated REAL NOT NULL,
-            score INTEGER,
-            comment TEXT NOT NULL DEFAULT '',
-            scored_by INTEGER REFERENCES users(id),
-            scored_at REAL
-        );
-        CREATE UNIQUE INDEX IF NOT EXISTS resp_key
-            ON responses(uid, run_start, card_idx);
-        CREATE TABLE IF NOT EXISTS payment_proofs (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            uid INTEGER NOT NULL REFERENCES users(id),
-            filename TEXT NOT NULL,
-            original_name TEXT NOT NULL DEFAULT '',
-            mime TEXT NOT NULL DEFAULT '',
-            amount INTEGER NOT NULL DEFAULT 0,
-            note TEXT NOT NULL DEFAULT '',
-            status TEXT NOT NULL DEFAULT 'pending',
-            created REAL NOT NULL,
-            reviewed_by INTEGER REFERENCES users(id),
-            reviewed_at REAL
-        );
-        CREATE TABLE IF NOT EXISTS settings (
-            key TEXT PRIMARY KEY,
-            value TEXT NOT NULL DEFAULT ''
-        );
-    """)
-    cols = {r["name"] for r in db().execute("PRAGMA table_info(users)").fetchall()}
-    if "trial_used" not in cols:
-        db().execute("ALTER TABLE users ADD COLUMN trial_used INTEGER NOT NULL DEFAULT 0")
-        db().commit()
-    cols = {r["name"] for r in db().execute("PRAGMA table_info(runs)").fetchall()}
-    if "is_trial" not in cols:
-        db().execute("ALTER TABLE runs ADD COLUMN is_trial INTEGER NOT NULL DEFAULT 0")
-        db().commit()
-    if "skipped" not in cols:
-        db().execute("ALTER TABLE runs ADD COLUMN skipped TEXT NOT NULL DEFAULT '[]'")
-        db().commit()
-    rcols = {r["name"] for r in db().execute("PRAGMA table_info(responses)").fetchall()}
-    for col, ddl in [
-        ("score", "ALTER TABLE responses ADD COLUMN score INTEGER"),
-        ("comment", "ALTER TABLE responses ADD COLUMN comment TEXT NOT NULL DEFAULT ''"),
-        ("scored_by", "ALTER TABLE responses ADD COLUMN scored_by INTEGER REFERENCES users(id)"),
-        ("scored_at", "ALTER TABLE responses ADD COLUMN scored_at REAL"),
-    ]:
-        if col not in rcols:
-            try:
-                db().execute(ddl)
-                db().commit()
-            except sqlite3.OperationalError:
-                pass
-    qcols = {r["name"] for r in db().execute("PRAGMA table_info(questions)").fetchall()}
-    if "framework" not in qcols:
-        try:
-            db().execute("ALTER TABLE questions ADD COLUMN framework TEXT NOT NULL DEFAULT ''")
-            db().commit()
-        except sqlite3.OperationalError:
-            pass
-
-    for r in db().execute("SELECT id, follow FROM questions").fetchall():
-        f = r["follow"] or ""
-        if f and not f.startswith("["):
-            new = json.dumps([line.strip() for line in f.splitlines() if line.strip()],
-                             ensure_ascii=False)
-            db().execute("UPDATE questions SET follow=? WHERE id=?", (new, r["id"]))
-    db().commit()
-
-    if not db().execute("SELECT 1 FROM settings WHERE key='payment_instructions'").fetchone():
-        with db():
-            db().execute("""INSERT INTO settings(key,value) VALUES ('payment_instructions',?)""",
-                         ("請將 HK$99.00 轉數快至以下戶口，然後上載付款證明。\n"
-                          "FPS ID：0000000\n收款人：IO Interview Practice",))
-            db().execute("""INSERT INTO settings(key,value) VALUES ('payment_qr', '')""")
-
-    existing = {
-        (r["section"], r["question"].strip())
-        for r in db().execute("SELECT section, question FROM questions").fetchall()
-    }
-    with db():
-        for c in BANK:
-            key = (c["section"], c["question"].strip())
-            if key in existing:
-                continue
-            db().execute(
-                """INSERT INTO questions(section,question,answer,follow,framework,published,source,enabled)
-                   VALUES (?,?,?,?,?,?,?,1)""",
-                (c["section"], c["question"], c["answer"],
-                 json.dumps(c["follow"], ensure_ascii=False),
-                 c.get("framework", ""),
-                 c["published"], c["source"]))
-    db().commit()
-
-    # Backfill framework into existing runs
-    qmap = {(r["section"], (r["question"] or "").strip()): (r["framework"] or "")
-            for r in db().execute("SELECT section, question, framework FROM questions").fetchall()}
-    for run in db().execute("SELECT uid, start, cards FROM runs").fetchall():
-        try:
-            cards = json.loads(run["cards"])
-        except Exception:
-            continue
-        changed = False
-        for c in cards:
-            if not (c.get("framework") or "").strip():
-                fw = qmap.get((c.get("section", ""), (c.get("question") or "").strip()), "")
-                if fw:
-                    c["framework"] = fw
-                    changed = True
-        if changed:
-            db().execute("UPDATE runs SET cards=? WHERE uid=? AND start=?",
-                         (json.dumps(cards, ensure_ascii=False), run["uid"], run["start"]))
-    db().commit()
+    initialize_database()
+    repair_trials_once()
 
 
-# ---------- Settings helpers ----------
-
-def get_setting(key, default=""):
-    row = db().execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
-    return row["value"] if row else default
-
-
-def set_setting(key, value):
-    with db():
-        db().execute("""INSERT INTO settings(key,value) VALUES (?,?)
-                        ON CONFLICT(key) DO UPDATE SET value=excluded.value""",
-                     (key, value))
-
-
-# ---------- Auth helpers ----------
+# ============================================================
+# AUTHENTICATION AND PERMISSIONS
+# ============================================================
 
 def user():
-    return db().execute("SELECT * FROM users WHERE id=?",
-                        (session.get("uid"),)).fetchone()
+    return one(
+        "SELECT * FROM users WHERE id=?",
+        (session.get("uid"),)
+    )
+
+
+def require_user():
+    u = user()
+
+    if not u:
+        abort(401, "請先登入。")
+
+    return u
+
+
+def is_admin(u):
+    return bool(
+        u and u["name"] == ADMIN_USER
+    )
+
+
+def require_admin():
+    u = require_user()
+
+    if not is_admin(u):
+        abort(403, "沒有管理員權限。")
+
+    return u
 
 
 def paid(uid):
-    return db().execute("SELECT 1 FROM orders WHERE uid=? AND paid=1 LIMIT 1",
-                        (uid,)).fetchone() is not None
-
-
-def is_admin(uid):
-    return db().execute("SELECT 1 FROM users WHERE id=? AND name=? LIMIT 1",
-                        (uid, ADMIN_USER)).fetchone() is not None
+    return one(
+        """
+        SELECT 1 FROM orders
+        WHERE uid=? AND paid=1 LIMIT 1
+        """,
+        (uid,)
+    ) is not None
 
 
 def trial_available(uid):
-    row = db().execute("SELECT trial_used FROM users WHERE id=?", (uid,)).fetchone()
-    if row is None:
-        return False
-    try:
-        val = row["trial_used"]
-    except (IndexError, KeyError):
-        return True
-    if val is None:
-        return True
-    try:
-        return int(val) == 0
-    except (TypeError, ValueError):
-        return True
+    row = one(
+        "SELECT trial_used FROM users WHERE id=?",
+        (uid,)
+    )
+
+    return bool(
+        row and row["trial_used"] in (0, None)
+    )
 
 
-def can_practice(uid):
-    return paid(uid) or trial_available(uid)
+def get_run(uid):
+    return one(
+        "SELECT * FROM runs WHERE uid=?",
+        (uid,)
+    )
 
 
-def member():
-    u = user()
-    if not u:
-        abort(401, "請先登入。")
+def elapsed(run):
+    return max(
+        0,
+        time.time()
+        - run["start"]
+        + float(run["time_offset"] or 0)
+    )
+
+
+def finished(run):
+    return bool(
+        run["finished"]
+        or elapsed(run) >= TOTAL
+    )
+
+
+def accessible_run():
+    u = require_user()
     uid = u["id"]
-    if paid(uid):
-        return uid
-    if trial_available(uid):
-        return uid
-    abort(403, f"免費試用已用完（用戶：{u['name']}）。請購買練習通行證，或請管理員在 /admin 開通。")
+    run = get_run(uid)
 
+    if not run:
+        return u, None
+
+    # A consumed free trial may access its own interview.
+    if paid(uid) or run["is_trial"] == 1:
+        return u, run
+
+    abort(403, "請購買練習通行證。")
+
+
+def current_index(cards, passed):
+    end = 0
+
+    for index, card in enumerate(cards):
+        end += card["seconds"]
+
+        if passed < end:
+            return index, end
+
+    return None, end
+
+
+def active_run():
+    u, run = accessible_run()
+
+    if not run or finished(run):
+        abort(400, "面試已結束，請返回面試回顧。")
+
+    if request.form.get("run_start") != str(run["start"]):
+        abort(400, "面試記錄已更新，請重新整理頁面。")
+
+    cards = json.loads(run["cards"])
+    idx, end = current_index(cards, elapsed(run))
+
+    submitted = request.form.get(
+        "idx",
+        type=int
+    )
+
+    if idx is None or idx != submitted:
+        abort(400, "此題作答時間已結束。")
+
+    return u, run, cards, idx, end
+
+
+# ============================================================
+# REQUEST PROTECTION
+# ============================================================
 
 @app.before_request
-def csrf_check():
-    if request.method == "POST" and request.endpoint != "webhook":
-        expected = session.get("csrf")
-        given = request.form.get("csrf", "")
-        if not expected or not secrets.compare_digest(expected.encode(), given.encode()):
-            abort(400, "表格已失效，請返回首頁再試。")
+def check_requests():
+    if request.method != "POST":
+        return
+
+    if request.endpoint == "webhook":
+        return
+
+    if request.endpoint == "admin_video_save":
+        require_admin()
+
+    elif (
+        request.content_length is not None
+        and request.content_length > FILE_LIMIT + 1024 * 1024
+    ):
+        abort(413)
+
+    expected = session.get("csrf", "")
+    given = request.form.get("csrf", "")
+
+    if not expected or not secrets.compare_digest(
+        expected.encode(),
+        given.encode()
+    ):
+        abort(400, "表格已失效，請重新整理頁面。")
 
 
 @app.after_request
-def headers(response):
+def response_headers(response):
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "same-origin"
+
     return response
 
 
+@app.template_filter("hktime")
+def hktime(value):
+    try:
+        return datetime.fromtimestamp(
+            float(value), HK
+        ).strftime("%Y-%m-%d %H:%M")
+    except (TypeError, ValueError, OverflowError):
+        return "-"
+
+
+# ============================================================
+# WEBSITE DESIGN
+# ============================================================
+
 LAYOUT = """
-<!doctype html><html lang="zh-HK"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport"
+      content="width=device-width,initial-scale=1">
+
 <title>IO 面試練習室</title>
+
 <style>
-body{font:17px/1.65 system-ui,sans-serif;max-width:52rem;margin:3rem auto;
-padding:0 1rem;color:#183741;background:#f7faf9}
-article{background:white;border:1px solid #ccdad7;padding:1.2rem;border-radius:12px;
-margin:1rem 0}button,input{font:inherit;padding:.45rem .7rem;margin:.2rem}
-button{background:#14655d;color:white;border:0;border-radius:6px;cursor:pointer}
-small{color:#45635e}a{color:#075e64}h1,h2{line-height:1.3}
-table{border-collapse:collapse;width:100%;margin:1rem 0}
-th,td{border:1px solid #ccdad7;padding:.4rem .6rem;text-align:left;vertical-align:top}
-th{background:#e8f2f0}
-textarea{font:14px/1.5 ui-monospace,monospace;width:100%;padding:.4rem}
-.score{font-weight:bold;color:#14655d}
-.qr{max-width:220px;display:block;margin:.6rem 0;border:1px solid #ccdad7;border-radius:8px}
+:root{
+    --primary:#10665c;
+    --dark:#123b38;
+    --muted:#617873;
+    --border:#d5e4df;
+    --bg:#f2f7f5;
+}
+
+*{box-sizing:border-box}
+
+body{
+    margin:0;
+    background:var(--bg);
+    color:#193f3b;
+    font:17px/1.7 system-ui,sans-serif;
+}
+
+main{
+    max-width:920px;
+    margin:auto;
+    padding:20px;
+}
+
+nav{
+    background:#103f3b;
+    color:white;
+    padding:17px 22px;
+}
+
+nav div{
+    max-width:880px;
+    margin:auto;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+}
+
+nav a{
+    color:white;
+    text-decoration:none;
+    font-weight:700;
+}
+
+h1,h2,h3{
+    line-height:1.4;
+    margin-top:0;
+}
+
+a{
+    color:var(--primary);
+    overflow-wrap:anywhere;
+}
+
+article{
+    background:white;
+    padding:23px;
+    border:1px solid var(--border);
+    border-radius:16px;
+    margin:18px 0;
+    box-shadow:0 4px 18px #163c3507;
+}
+
+.hero{
+    background:linear-gradient(130deg,#103f3b,#16786a);
+    color:white;
+    padding:30px;
+    border-radius:18px;
+    margin:15px 0;
+}
+
+.hero small{color:#d9eee9}
+
+.hero h1{font-size:30px}
+
+button,.btn{
+    background:var(--primary);
+    color:white;
+    border:0;
+    border-radius:9px;
+    padding:11px 18px;
+    font:inherit;
+    cursor:pointer;
+    text-decoration:none;
+    display:inline-block;
+    margin:4px 2px;
+}
+
+button:hover,.btn:hover{
+    background:#084d45;
+}
+
+button:disabled{
+    opacity:.5;
+    cursor:not-allowed;
+}
+
+.danger{background:#a43d3d}
+.secondary{background:#506b67}
+
+input,textarea,select{
+    border:1px solid #bfd2cc;
+    padding:11px;
+    border-radius:8px;
+    font:inherit;
+    max-width:100%;
+    background:white;
+}
+
+input:not([type=checkbox]):not([type=hidden]),
+textarea{
+    width:100%;
+}
+
+textarea{
+    resize:vertical;
+}
+
+label{
+    display:block;
+    margin:12px 0;
+}
+
+small{
+    color:var(--muted);
+}
+
+.notice{
+    padding:15px;
+    border-radius:10px;
+    margin:15px 0;
+    background:#e3f5ec;
+    color:#166348;
+}
+
+.warning{
+    background:#fff3d9;
+    color:#80570c;
+}
+
+.price{
+    color:var(--primary);
+    font-size:28px;
+    font-weight:bold;
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:14px;
+}
+
+.stat{
+    background:#e8f3ef;
+    border-radius:12px;
+    padding:16px;
+    text-align:center;
+}
+
+.stat strong{
+    font-size:24px;
+    display:block;
+}
+
+video{
+    display:block;
+    width:100%;
+    max-height:530px;
+    border-radius:12px;
+    background:#102927;
+}
+
+audio{
+    width:100%;
+    margin:10px 0;
+}
+
+.video-wrap{
+    overflow:hidden;
+    border-radius:12px;
+    margin:14px 0;
+}
+
+.timer{
+    position:sticky;
+    top:8px;
+    z-index:5;
+    background:#103f3b;
+    color:white;
+    padding:15px;
+    border-radius:12px;
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+}
+
+.timer b{
+    font-size:21px;
+}
+
+details{
+    background:#f0f7f4;
+    border-radius:10px;
+    margin:12px 0;
+    padding:12px;
+}
+
+summary{
+    cursor:pointer;
+    font-weight:bold;
+}
+
+.pre{
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:15px;
+}
+
+td,th{
+    border:1px solid var(--border);
+    padding:10px;
+    text-align:left;
+    vertical-align:top;
+}
+
+th{background:#e2f0eb}
+
+.table-wrap{
+    overflow-x:auto;
+}
+
+.inline{
+    display:inline-block;
+}
+
+.qr{
+    max-width:250px;
+    width:100%;
+    border-radius:12px;
+}
+
+.score{
+    color:#14655d;
+    font-weight:bold;
+    font-size:20px;
+}
+
+footer{
+    text-align:center;
+    margin:35px 0;
+    color:#637e77;
+    font-size:13px;
+}
+
+@media(max-width:600px){
+    main{padding:12px}
+    article{padding:17px}
+    .hero{padding:22px}
+    .hero h1{font-size:25px}
+    body{font-size:16px}
+    h2{font-size:21px}
+    .timer{font-size:14px}
+}
+
 </style>
-<nav><a href="/">IO 面試練習室</a></nav>
-{% macro token() %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
-{% macro action(path,label) %}
-<form method="post" action="{{ path }}">{{ token() }}<button>{{ label }}</button></form>
+</head>
+
+<body>
+
+<nav>
+<div>
+<a href="/">IO 面試練習室</a>
+
+{% if viewer %}
+<span>
+{{ viewer.name }}
+{% if admin_access %}
+ · <a href="/admin">管理介面</a>
+{% endif %}
+</span>
+{% endif %}
+</div>
+</nav>
+
+<main>
+
+{% macro token() %}
+<input type="hidden" name="csrf" value="{{ csrf }}">
 {% endmacro %}
+
+{% macro action(path,label) %}
+<form method="post" action="{{ path }}" class="inline">
+    {{ token() }}
+    <button>{{ label }}</button>
+</form>
+{% endmacro %}
+
+{% for message in get_flashed_messages() %}
+<div class="notice">{{ message }}</div>
+{% endfor %}
+"""
+
+FOOTER = """
+<footer>
+IO 面試練習室 · 獨立備試工具<br>
+並非香港入境事務處官方教材
+</footer>
+</main>
+</body>
+</html>
 """
 
 
 def page(template, **values):
-    csrf = session.setdefault("csrf", secrets.token_urlsafe(32))
-    return render_template_string(LAYOUT + template + "</html>", csrf=csrf, **values)
+    csrf = session.setdefault(
+        "csrf",
+        secrets.token_urlsafe(32)
+    )
 
+    viewer = user()
+
+    return render_template_string(
+        LAYOUT + template + FOOTER,
+        csrf=csrf,
+        viewer=viewer,
+        admin_access=is_admin(viewer),
+        **values
+    )
+
+
+# ============================================================
+# HOMEPAGE
+# ============================================================
 
 @app.get("/")
 def home():
     u = user()
-    run = None if not u else db().execute(
-        "SELECT * FROM runs WHERE uid=?", (u["id"],)).fetchone()
-    trial_left = bool(u and not paid(u["id"]) and trial_available(u["id"]))
-    pending_proof = False
-    if u and not paid(u["id"]):
-        pending_proof = db().execute(
-            "SELECT 1 FROM payment_proofs WHERE uid=? AND status='pending' LIMIT 1",
-            (u["id"],)).fetchone() is not None
+
+    run = get_run(u["id"]) if u else None
+
+    unlocked = bool(u and paid(u["id"]))
+
+    trial_left = bool(
+        u and not unlocked and trial_available(u["id"])
+    )
+
+    trial_run = bool(
+        run and run["is_trial"] and not unlocked
+    )
+
+    done = bool(run and finished(run))
+
+    minutes = (
+        max(0, math.ceil((TOTAL - elapsed(run)) / 60))
+        if run else 0
+    )
+
+    pending = bool(
+        u and one(
+            """
+            SELECT 1 FROM payment_proofs
+            WHERE uid=? AND status='pending'
+            LIMIT 1
+            """,
+            (u["id"],)
+        )
+    )
+
+    video = setting("demo_video")
+
     return page("""
-    <h1>入境事務主任模擬面試</h1>
-    <article><strong>練習通行證 · HK${{ price }}</strong>
-    <p>新用戶可免費試用一次完整模擬面試。試用後可購買通行證，無限次重複練習。</p>
-    <small>獨立備試工具，並非入境處官方教材。不錄音，亦不收集口述答案。</small></article>
+    <section class="hero">
+        <h1>入境事務主任模擬面試</h1>
+
+        <p>
+            有系統地準備面試，
+            練習組織答案及提升臨場表現。
+        </p>
+
+        <small>
+            自我介紹 · 個人題 · 情景題 · 時事題 ·
+            部門題 · 國情題
+        </small>
+    </section>
+
+    <div class="grid">
+        <div class="stat">
+            <strong>9 題</strong>
+            完整模擬面試
+        </div>
+
+        <div class="stat">
+            <strong>28 分鐘</strong>
+            限時作答
+        </div>
+
+        <div class="stat">
+            <strong>6 大範疇</strong>
+            全面練習
+        </div>
+    </div>
+
+    {% if video %}
+    <article>
+        <h2>▶ {{ video_title }}</h2>
+
+        <div class="video-wrap">
+            <video
+                controls
+                playsinline
+                preload="metadata"
+                src="/demo-video?v={{ video }}">
+                你的瀏覽器不支援影片播放。
+            </video>
+        </div>
+
+        <p class="pre">{{ video_description }}</p>
+
+        <small>
+            觀看示範影片不會扣除免費試用次數。
+        </small>
+    </article>
+    {% endif %}
 
     {% if not u %}
-      <article>
-        <h2>登入</h2>
-        <form method="post" action="/account">{{ token() }}
-          <p><label>用戶名稱 <input name="name" required maxlength="40" autocomplete="username"></label></p>
-          <p><label>密碼 <input type="password" name="pwd" required autocomplete="current-password"></label></p>
-          <button name="op" value="login">登入</button>
-        </form>
-      </article>
-      <article>
-        <h2>新用戶註冊（可免費試用一次）</h2>
-        <form method="post" action="/account">{{ token() }}
-          <p><label>用戶名稱 <input name="name" required maxlength="40" autocomplete="username"></label></p>
-          <p><label>密碼（至少 8 字元） <input type="password" name="pwd" required autocomplete="new-password"></label></p>
-          <p><label>確認密碼 <input type="password" name="pwd2" required autocomplete="new-password"></label></p>
-          <button name="op" value="register">建立帳戶</button>
-        </form>
-      </article>
-    {% else %}
-      <p>帳戶：{{ u.name }}</p>
-      {% if admin %}<p><a href="/admin">管理介面</a> · <a href="/admin/responses">批改回應</a> · <a href="/admin/payments">付款證明</a></p>{% endif %}
-      {% if unlocked %}
-        {% if run %}<p><a href="/practice">繼續上次練習／查看答案</a></p>{% endif %}
-        {{ action('/start','開始新面試（取代上次練習）') }}
-      {% elif trial_left %}
-        <p><b>免費試用尚可使用一次。</b>完成後可購買通行證繼續練習。</p>
-        {% if run %}<p><a href="/practice">繼續上次練習／查看答案</a></p>{% endif %}
-        {{ action('/start','開始免費試用面試') }}
-        <p><a href="/pay">購買練習通行證（HK${{ price }}）</a></p>
-      {% elif pending_proof %}
-        <p><b>你的付款證明已提交，等候管理員審核。</b></p>
-        <p><a href="/pay">查看付款指示</a></p>
-      {% elif pending %}
-        <p>等候付款確認。請稍後重新整理；如已扣款，請勿重複付款。</p>
-        <a href="/">重新整理</a>
-      {% else %}
-        <p>免費試用已用完。</p>
-        <p><a href="/pay">購買練習通行證（HK${{ price }}）</a></p>
-      {% endif %}
-      {{ action('/logout','登出') }}
-    {% endif %}
-    """, u=u, unlocked=bool(u and paid(u["id"])), run=run,
-                trial_left=trial_left, pending_proof=pending_proof,
-                pending=request.args.get("returned"), price=f"{PRICE/100:.2f}",
-                admin=bool(u and is_admin(u["id"])))
 
+    <article>
+        <h2>🎁 免費試用一次完整模擬面試</h2>
+
+        <p>
+            包括限時作答、思考框架、
+            追問及參考答案。
+        </p>
+
+        <p class="price">
+            HK${{ price }}
+        </p>
+
+        <p>
+            一次付款，無限次重新抽題。
+        </p>
+    </article>
+
+    <article>
+        <h2>登入</h2>
+
+        <form method="post" action="/account">
+            {{ token() }}
+
+            <label>
+                用戶名稱
+                <input name="name" required
+                    autocomplete="username">
+            </label>
+
+            <label>
+                密碼
+                <input type="password" name="pwd"
+                    required autocomplete="current-password">
+            </label>
+
+            <button name="op" value="login">
+                登入
+            </button>
+        </form>
+    </article>
+
+    <article>
+        <h2>免費註冊</h2>
+
+        <form method="post" action="/account">
+            {{ token() }}
+
+            <label>
+                用戶名稱
+                <input name="name" required
+                    minlength="3" maxlength="40">
+            </label>
+
+            <label>
+                密碼（至少8個字元）
+                <input type="password" name="pwd"
+                    minlength="8" required
+                    autocomplete="new-password">
+            </label>
+
+            <label>
+                確認密碼
+                <input type="password" name="pwd2"
+                    required autocomplete="new-password">
+            </label>
+
+            <button name="op" value="register">
+                建立帳戶及領取免費試用
+            </button>
+        </form>
+    </article>
+
+    {% else %}
+
+    <article>
+        <h2>歡迎你，{{ u.name }}</h2>
+
+        {% if unlocked %}
+
+            <div class="notice">
+                ✅ 已開通無限次練習通行證
+            </div>
+
+            {% if run %}
+                <p>
+                    <a href="/practice" class="btn">
+                        繼續練習／查看答案
+                    </a>
+                </p>
+            {% endif %}
+
+            <form method="post" action="/start"
+                {% if run %}
+                onsubmit="return confirm('開始新面試會取代上次練習，確定？')"
+                {% endif %}>
+                {{ token() }}
+                <button>開始新模擬面試</button>
+            </form>
+
+        {% elif trial_left %}
+
+            <div class="notice">
+                🎁 你尚有一次免費模擬面試機會。
+            </div>
+
+            <p>
+                開始後將自動計時，
+                離開頁面期間亦會繼續計時。
+            </p>
+
+            {{ action('/start','▶ 開始免費試用面試') }}
+
+        {% elif trial_run %}
+
+            {% if done %}
+
+                <div class="notice">
+                    ✅ 免費模擬面試已完成。
+                </div>
+
+                <a class="btn" href="/practice">
+                    查看面試回顧及參考答案
+                </a>
+
+            {% else %}
+
+                <div class="notice warning">
+                    ⏳ 免費面試進行中
+                    · 剩餘約 {{ minutes }} 分鐘
+                </div>
+
+                <a class="btn" href="/practice">
+                    ▶ 繼續免費模擬面試
+                </a>
+
+            {% endif %}
+
+        {% else %}
+
+            <div class="notice warning">
+                免費試用已使用。
+            </div>
+
+        {% endif %}
+
+        {% if not unlocked %}
+
+            <hr>
+
+            {% if pending %}
+
+                <div class="notice">
+                    付款證明已提交，等候管理員審核。
+                </div>
+
+            {% elif returned %}
+
+                <div class="notice warning">
+                    等候付款確認，請稍後重新整理。
+                </div>
+
+            {% endif %}
+
+            <h3>升級至無限次練習</h3>
+
+            <p class="price">HK${{ price }}</p>
+
+            <a class="btn" href="/pay">
+                購買練習通行證
+            </a>
+
+        {% endif %}
+
+        <hr>
+
+        {{ action('/logout','登出') }}
+
+    </article>
+
+    {% endif %}
+
+    <article>
+        <h3>練習功能</h3>
+
+        <ul>
+            <li>隨機抽取不同面試題目</li>
+            <li>每題獨立倒數計時</li>
+            <li>思考框架及延伸追問</li>
+            <li>文字答案及自願錄音</li>
+            <li>完成後查看參考答案</li>
+            <li>管理員評分及評語</li>
+        </ul>
+
+        <small>
+            本平台並非官方教材。
+            你主動提交的文字答案及錄音會儲存於伺服器，
+            供管理員批改及本人回顧。
+        </small>
+    </article>
+
+    """,
+        u=u,
+        run=run,
+        unlocked=unlocked,
+        trial_left=trial_left,
+        trial_run=trial_run,
+        done=done,
+        minutes=minutes,
+        pending=pending,
+        returned=request.args.get("returned"),
+        price=f"{PRICE / 100:.2f}",
+        video=video,
+        video_title=setting("demo_title"),
+        video_description=setting("demo_description")
+    )
+
+
+# ============================================================
+# LOGIN AND REGISTRATION
+# ============================================================
 
 @app.post("/account")
 def account():
-    name = request.form.get("name", "").strip().casefold()
+    name = request.form.get(
+        "name", ""
+    ).strip().casefold()
+
     pwd = request.form.get("pwd", "")
     pwd2 = request.form.get("pwd2", "")
     op = request.form.get("op", "")
 
-    if not re.fullmatch(r"[\w.-]{3,40}", name) or len(pwd) < 8:
-        abort(400, "用戶名稱須為3–40字元；密碼至少8字元。")
+    if not re.fullmatch(r"[\w.-]{3,40}", name):
+        abort(400, "用戶名稱須為3至40個字元。")
+
+    if not 8 <= len(pwd) <= 256:
+        abort(400, "密碼須為8至256個字元。")
 
     if op == "register":
+        if name == ADMIN_USER:
+            abort(409, "此用戶名稱未能使用。")
+
         if pwd != pwd2:
-            abort(400, "兩次輸入的密碼不一致。")
+            abort(400, "兩次密碼不一致。")
+
         try:
             with db():
-                uid = db().execute("INSERT INTO users(name,pwd) VALUES (?,?)",
-                                   (name, generate_password_hash(pwd))).lastrowid
+                result = db().execute(
+                    """
+                    INSERT INTO users(name,pwd,trial_used)
+                    VALUES (?,?,0)
+                    """,
+                    (
+                        name,
+                        generate_password_hash(pwd)
+                    )
+                )
+
+                uid = result.lastrowid
+
         except sqlite3.IntegrityError:
-            abort(409, "名稱未能使用，請登入或選擇其他名稱。")
-    else:
-        row = db().execute("SELECT * FROM users WHERE name=?", (name,)).fetchone()
-        if not row or not check_password_hash(row["pwd"], pwd):
+            abort(409, "此用戶名稱已被使用。")
+
+    elif op == "login":
+        row = one(
+            "SELECT * FROM users WHERE name=?",
+            (name,)
+        )
+
+        if not row or not check_password_hash(
+            row["pwd"], pwd
+        ):
             abort(401, "用戶名稱或密碼不正確。")
+
         uid = row["id"]
+
+    else:
+        abort(400, "操作不正確。")
+
     session.clear()
     session["uid"] = uid
+
     return redirect("/", 303)
 
 
@@ -1748,1236 +2536,2750 @@ def logout():
     return redirect("/", 303)
 
 
-# ---------- Payment flow ----------
+# ============================================================
+# DEMONSTRATION VIDEO
+# ============================================================
 
-@app.get("/pay")
-def pay_page():
-    u = user()
-    if not u:
-        abort(401, "請先登入。")
-    if paid(u["id"]):
-        return redirect("/", 303)
-    instructions = get_setting("payment_instructions")
-    qr = get_setting("payment_qr")
-    qr_url = f"/pay/qr/{qr}" if qr else ""
-    my_proofs = db().execute(
-        "SELECT * FROM payment_proofs WHERE uid=? ORDER BY created DESC",
-        (u["id"],)).fetchall()
+@app.get("/demo-video")
+def demo_video():
+    filename = setting("demo_video")
+
+    if not filename:
+        abort(404)
+
+    return send_from_directory(
+        VIDEO_DIR,
+        filename,
+        mimetype="video/mp4",
+        conditional=True
+    )
+
+
+@app.get("/admin/video")
+def admin_video():
+    require_admin()
+
     return page("""
-    <h1>付款指示</h1>
     <article>
-      <p style="white-space:pre-wrap">{{ instructions }}</p>
-      {% if qr_url %}
-        <p><b>付款 QR Code：</b></p>
-        <img class="qr" src="{{ qr_url }}" alt="付款 QR Code">
-      {% endif %}
-      <p><b>應付金額：HK${{ price }}</b></p>
-    </article>
+        <h1>示範影片管理</h1>
 
-    <article>
-      <h2>上載付款證明</h2>
-      <form method="post" action="/pay/proof" enctype="multipart/form-data">
-        {{ token() }}
-        <p><label>金額（HK$）<br>
-          <input name="amount" type="number" min="1" step="0.01" required
-                 value="{{ price }}" style="width:8rem"></label></p>
-        <p><label>備註（可空）<br>
-          <input name="note" maxlength="200" style="width:100%"></label></p>
-        <p><label>付款證明（圖片或 PDF）<br>
-          <input type="file" name="proof" accept="image/*,application/pdf" required></label></p>
-        <button type="submit">提交付款證明</button>
-      </form>
-    </article>
+        <p>
+            <a href="/admin">← 返回管理介面</a>
+        </p>
 
-    {% if my_proofs %}
-      <h2>你已提交的付款證明</h2>
-      <table>
-        <tr><th>時間</th><th>金額</th><th>狀態</th><th>備註</th><th>檔案</th></tr>
-        {% for p in my_proofs %}
-        <tr>
-          <td>{{ p.created|int }}</td>
-          <td>HK${{ '%.2f' % (p.amount/100) }}</td>
-          <td>{{ '待審核' if p.status=='pending' else ('已批准' if p.status=='approved' else '已拒絕') }}</td>
-          <td>{{ p.note }}</td>
-          <td><a href="/pay/proof/{{ p.id }}" target="_blank">查看</a></td>
-        </tr>
-        {% endfor %}
-      </table>
-    {% endif %}
+        {% if video %}
 
-    <p><a href="/">返回首頁</a></p>
-    """, instructions=instructions, qr_url=qr_url, price=f"{PRICE/100:.2f}",
-                my_proofs=my_proofs)
+            <h2>現有示範影片</h2>
 
+            <video controls playsinline
+                preload="metadata"
+                src="/demo-video?v={{ video }}">
+            </video>
 
-@app.post("/pay/proof")
-def pay_proof_upload():
-    u = user()
-    if not u:
-        abort(401)
-    if paid(u["id"]):
-        return redirect("/", 303)
-    f = request.files.get("proof")
-    if not f or not f.filename:
-        abort(400, "請選擇付款證明檔案。")
-    mime = (f.mimetype or "").lower()
-    if not (mime.startswith("image/") or mime == "application/pdf"):
-        abort(400, "只接受圖片或 PDF。")
-    try:
-        amount_hkd = float(request.form.get("amount", "0"))
-    except ValueError:
-        abort(400, "金額格式不正確。")
-    if amount_hkd <= 0:
-        abort(400, "金額必須大於 0。")
-    amount = int(round(amount_hkd * 100))
-    note = request.form.get("note", "")[:200].strip()
-
-    ext = {"image/png": "png", "image/jpeg": "jpg", "image/jpg": "jpg",
-           "image/webp": "webp", "image/gif": "gif",
-           "application/pdf": "pdf"}.get(mime, "bin")
-    user_dir = PROOF_DIR / str(u["id"])
-    user_dir.mkdir(parents=True, exist_ok=True)
-    fname = f"{int(time.time())}_{secrets.token_hex(4)}.{ext}"
-    (user_dir / fname).write_bytes(f.read())
-
-    with db():
-        db().execute("""INSERT INTO payment_proofs
-            (uid,filename,original_name,mime,amount,note,status,created)
-            VALUES (?,?,?,?,?,?,'pending',?)""",
-            (u["id"], fname, f.filename[:200], mime, amount, note, time.time()))
-    return redirect("/pay", 303)
-
-
-@app.get("/pay/proof/<int:pid>")
-def pay_proof_view(pid):
-    me = user()
-    if not me:
-        abort(401)
-    row = db().execute("SELECT * FROM payment_proofs WHERE id=?", (pid,)).fetchone()
-    if not row:
-        abort(404)
-    if row["uid"] != me["id"] and not is_admin(me["id"]):
-        abort(403)
-    path = PROOF_DIR / str(row["uid"]) / row["filename"]
-    if not path.exists():
-        abort(404)
-    return send_file(str(path), mimetype=row["mime"] or None)
-
-
-@app.get("/pay/qr/<path:fname>")
-def pay_qr(fname):
-    if "/" in fname or "\\" in fname or ".." in fname:
-        abort(400)
-    path = QR_DIR / fname
-    if not path.exists():
-        abort(404)
-    return send_file(str(path))
-
-
-# ---------- Admin: payments ----------
-
-@app.get("/admin/payments")
-def admin_payments():
-    u = user()
-    if not u or not is_admin(u["id"]):
-        abort(403)
-    proofs = db().execute("""
-        SELECT p.*, u.name AS uname
-        FROM payment_proofs p JOIN users u ON u.id=p.uid
-        ORDER BY p.created DESC LIMIT 200
-    """).fetchall()
-    return page("""
-    <h1>付款證明</h1>
-    <p><a href="/admin">← 返回管理介面</a> · <a href="/admin/payment-instructions">編輯付款指示</a></p>
-    {% for p in proofs %}
-      <article>
-        <small>#{{ p.id }} · 用戶 <b>{{ p.uname }}</b> (uid {{ p.uid }})
-          · {{ p.created|int }} · 狀態：{{ p.status }}</small>
-        <p>金額：HK${{ '%.2f' % (p.amount/100) }}
-          {% if p.note %} · 備註：{{ p.note }}{% endif %}</p>
-        {% if p.mime.startswith('image/') %}
-          <img src="/pay/proof/{{ p.id }}" style="max-width:320px;border:1px solid #ccdad7;border-radius:6px">
         {% else %}
-          <p><a href="/pay/proof/{{ p.id }}" target="_blank">開啟 PDF</a></p>
+
+            <div class="notice warning">
+                尚未上載示範影片。
+            </div>
+
         {% endif %}
-        <form method="post" action="/admin/payments/{{ p.id }}/approve" style="display:inline">{{ token() }}
-          <button>批准並開通該用戶</button></form>
-        <form method="post" action="/admin/payments/{{ p.id }}/reject" style="display:inline">{{ token() }}
-          <button>拒絕</button></form>
-        <form method="post" action="/admin/payments/{{ p.id }}/delete" style="display:inline"
-              onsubmit="return confirm('刪除此付款證明？')">{{ token() }}
-          <button>刪除</button></form>
-      </article>
-    {% else %}
-      <p>目前沒有付款證明。</p>
-    {% endfor %}
-    """)
 
+        <form method="post"
+              action="/admin/video/save"
+              enctype="multipart/form-data">
 
-@app.post("/admin/payments/<int:pid>/approve")
-def admin_payment_approve(pid):
-    u = user()
-    if not u or not is_admin(u["id"]):
-        abort(403)
-    row = db().execute("SELECT * FROM payment_proofs WHERE id=?", (pid,)).fetchone()
-    if not row:
-        abort(404)
-    with db():
-        db().execute("""UPDATE payment_proofs SET status='approved',
-                        reviewed_by=?, reviewed_at=? WHERE id=?""",
-                     (u["id"], time.time(), pid))
-        if not paid(row["uid"]):
-            ref = "proof-" + secrets.token_hex(10)
-            db().execute("INSERT INTO orders(ref,uid,amount,paid) VALUES (?,?,?,1)",
-                         (ref, row["uid"], PRICE))
-    return redirect("/admin/payments", 303)
+            {{ token() }}
 
+            <label>
+                影片標題
+                <input name="title"
+                    maxlength="120"
+                    value="{{ title }}"
+                    required>
+            </label>
 
-@app.post("/admin/payments/<int:pid>/reject")
-def admin_payment_reject(pid):
-    u = user()
-    if not u or not is_admin(u["id"]):
-        abort(403)
-    with db():
-        db().execute("""UPDATE payment_proofs SET status='rejected',
-                        reviewed_by=?, reviewed_at=? WHERE id=?""",
-                     (u["id"], time.time(), pid))
-    return redirect("/admin/payments", 303)
+            <label>
+                影片介紹
+                <textarea name="description"
+                    rows="5"
+                    maxlength="2000">{{ description }}</textarea>
+            </label>
 
+            <label>
+                選擇示範影片（MP4）
+                <input type="file"
+                    name="video"
+                    accept="video/mp4,.mp4"
+                    {% if not video %}required{% endif %}>
+            </label>
 
-@app.post("/admin/payments/<int:pid>/delete")
-def admin_payment_delete(pid):
-    u = user()
-    if not u or not is_admin(u["id"]):
-        abort(403)
-    row = db().execute("SELECT * FROM payment_proofs WHERE id=?", (pid,)).fetchone()
-    if not row:
-        abort(404)
-    path = PROOF_DIR / str(row["uid"]) / row["filename"]
-    try:
-        if path.exists():
-            path.unlink()
-    except OSError:
-        pass
-    with db():
-        db().execute("DELETE FROM payment_proofs WHERE id=?", (pid,))
-    return redirect("/admin/payments", 303)
+            <small>
+                最大100MB。建議使用MP4格式。
+                如只修改標題及介紹，毋須重新上載。
+            </small>
 
-
-@app.get("/admin/payment-instructions")
-def admin_payment_instructions():
-    u = user()
-    if not u or not is_admin(u["id"]):
-        abort(403)
-    instructions = get_setting("payment_instructions")
-    qr = get_setting("payment_qr")
-    return page("""
-    <h1>編輯付款指示</h1>
-    <p><a href="/admin">← 返回管理介面</a> · <a href="/admin/payments">付款證明</a></p>
-    <form method="post" action="/admin/payment-instructions" enctype="multipart/form-data">
-      {{ token() }}
-      <p><label>付款指示文字<br>
-        <textarea name="instructions" rows="8" style="width:100%">{{ instructions }}</textarea></label></p>
-      {% if qr %}<p>目前 QR code：<br><img class="qr" src="/pay/qr/{{ qr }}" alt="QR"></p>{% endif %}
-      <p><label>上載 QR code 圖片（PNG / JPG）<br>
-        <input type="file" name="qr" accept="image/*"></label></p>
-      {% if qr %}
-        <p><label><input type="checkbox" name="remove_qr" value="1"> 移除現有 QR code</label></p>
-      {% endif %}
-      <button type="submit">儲存</button>
-    </form>
-    """, instructions=instructions, qr=qr)
-
-
-@app.post("/admin/payment-instructions")
-def admin_payment_instructions_save():
-    u = user()
-    if not u or not is_admin(u["id"]):
-        abort(403)
-    set_setting("payment_instructions", request.form.get("instructions", "")[:8000])
-    if request.form.get("remove_qr"):
-        old = get_setting("payment_qr")
-        if old:
-            try:
-                (QR_DIR / old).unlink(missing_ok=True)
-            except OSError:
-                pass
-        set_setting("payment_qr", "")
-    f = request.files.get("qr")
-    if f and f.filename:
-        mime = (f.mimetype or "").lower()
-        if not mime.startswith("image/"):
-            abort(400, "QR code 必須是圖片。")
-        ext = {"image/png": "png", "image/jpeg": "jpg", "image/jpg": "jpg",
-               "image/webp": "webp", "image/gif": "gif"}.get(mime, "bin")
-        fname = f"qr_{int(time.time())}_{secrets.token_hex(4)}.{ext}"
-        (QR_DIR / fname).write_bytes(f.read())
-        old = get_setting("payment_qr")
-        set_setting("payment_qr", fname)
-        if old and old != fname:
-            try:
-                (QR_DIR / old).unlink(missing_ok=True)
-            except OSError:
-                pass
-    return redirect("/admin/payment-instructions", 303)
-
-
-# ---------- Admin ----------
-
-@app.get("/admin")
-def admin():
-    u = user()
-    if not u:
-        abort(401, "請先登入。")
-    if not is_admin(u["id"]):
-        abort(403, "沒有權限。")
-
-    users = db().execute("""
-        SELECT u.id, u.name, u.trial_used,
-               (SELECT COUNT(*) FROM orders o WHERE o.uid=u.id AND o.paid=1) AS paid_count,
-               (SELECT COUNT(*) FROM runs r WHERE r.uid=u.id) AS run_count
-        FROM users u ORDER BY u.id
-    """).fetchall()
-    orders = db().execute("""
-        SELECT ref, uid, amount, paid, checkout FROM orders ORDER BY rowid DESC LIMIT 100
-    """).fetchall()
-
-    return page("""
-    <h1>管理介面</h1>
-    <p><b>{{ users|length }}</b> 位用戶，<b>{{ orders|length }}</b> 筆近期訂單。
-    <a href="/">返回首頁</a> · <a href="/admin/questions">題目管理</a> ·
-    <a href="/admin/responses">批改回應</a> · <a href="/admin/payments">付款證明</a> ·
-    <a href="/admin/payment-instructions">付款指示</a></p>
-
-    <h2>用戶</h2>
-    <table>
-      <tr><th>ID</th><th>名稱</th><th>已付款</th><th>試用</th><th>練習次數</th><th>動作</th></tr>
-      {% for x in users %}
-      <tr>
-        <td>{{ x.id }}</td><td>{{ x.name }}</td><td>{{ x.paid_count }}</td>
-        <td>{{ '已用' if x.trial_used else '未用' }}</td><td>{{ x.run_count }}</td>
-        <td>
-          <form method="post" action="/admin/grant" style="display:inline">
-            {{ token() }}<input type="hidden" name="uid" value="{{ x.id }}"><button>開通</button></form>
-          <form method="post" action="/admin/revoke" style="display:inline">
-            {{ token() }}<input type="hidden" name="uid" value="{{ x.id }}"><button>取消開通</button></form>
-          <form method="post" action="/admin/resetrun" style="display:inline">
-            {{ token() }}<input type="hidden" name="uid" value="{{ x.id }}"><button>清除練習</button></form>
-          <form method="post" action="/admin/resettrial" style="display:inline">
-            {{ token() }}<input type="hidden" name="uid" value="{{ x.id }}"><button>重設免費試用</button></form>
-        </td>
-      </tr>
-      {% endfor %}
-    </table>
-
-    <h2>近期訂單（最近 100 筆）</h2>
-    <table>
-      <tr><th>Ref</th><th>UID</th><th>金額（分）</th><th>已付款</th><th>Checkout</th></tr>
-      {% for o in orders %}
-      <tr><td><code>{{ o.ref[:14] }}…</code></td><td>{{ o.uid }}</td>
-          <td>{{ o.amount }}</td><td>{{ o.paid }}</td>
-          <td><code>{{ (o.checkout or '')[:14] }}{% if o.checkout %}…{% endif %}</code></td></tr>
-      {% endfor %}
-    </table>
-    """, users=users, orders=orders)
-
-
-@app.post("/admin/grant")
-def admin_grant():
-    u = user()
-    if not u or not is_admin(u["id"]):
-        abort(403)
-    uid = int(request.form.get("uid", "0"))
-    if not db().execute("SELECT 1 FROM users WHERE id=?", (uid,)).fetchone():
-        abort(404, "用戶不存在。")
-    if paid(uid):
-        return redirect("/admin", 303)
-    ref = "admin-" + secrets.token_hex(10)
-    with db():
-        db().execute("INSERT INTO orders(ref,uid,amount,paid) VALUES (?,?,?,1)",
-                     (ref, uid, PRICE))
-    return redirect("/admin", 303)
-
-
-@app.post("/admin/revoke")
-def admin_revoke():
-    u = user()
-    if not u or not is_admin(u["id"]):
-        abort(403)
-    uid = int(request.form.get("uid", "0"))
-    with db():
-        db().execute("DELETE FROM orders WHERE uid=? AND paid=1", (uid,))
-    return redirect("/admin", 303)
-
-
-@app.post("/admin/resetrun")
-def admin_resetrun():
-    u = user()
-    if not u or not is_admin(u["id"]):
-        abort(403)
-    uid = int(request.form.get("uid", "0"))
-    with db():
-        db().execute("DELETE FROM runs WHERE uid=?", (uid,))
-        db().execute("DELETE FROM responses WHERE uid=?", (uid,))
-    return redirect("/admin", 303)
-
-
-@app.post("/admin/resettrial")
-def admin_resettrial():
-    u = user()
-    if not u or not is_admin(u["id"]):
-        abort(403)
-    uid = int(request.form.get("uid", "0"))
-    with db():
-        db().execute("UPDATE users SET trial_used=0 WHERE id=?", (uid,))
-    return redirect("/admin", 303)
-
-
-# ---------- Admin: questions ----------
-
-def _question_form():
-    return """
-    <h1>{{ '新增題目' if not q.id else '編輯題目' }}</h1>
-    <p><a href="/admin/questions">← 返回題目列表</a></p>
-    <form method="post"
-          action="/admin/questions/{{ 'new' if not q.id else q.id ~ '/save' }}">
-      {{ token() }}
-      <p><label>分區<br>
-        <select name="section">
-        {% for k, label in sections %}
-          <option value="{{ k }}" {% if q.section == k %}selected{% endif %}>{{ label }} ({{ k }})</option>
-        {% endfor %}
-        </select></label></p>
-      <p><label>題目<br><textarea name="question" rows="3" required>{{ q.question }}</textarea></label></p>
-      <p><label>參考答案<br><textarea name="answer" rows="6" required>{{ q.answer }}</textarea></label></p>
-      <p><label>追問（每行一條）<br><textarea name="follow" rows="4">{{ q.follow_text }}</textarea></label></p>
-      <p><label>思考框架<br><textarea name="framework" rows="6">{{ q.framework }}</textarea></label></p>
-      <p><label>新聞日期 YYYY-MM-DD<br>
-        <input name="published" value="{{ q.published }}" placeholder="2026-09-16"></label></p>
-      <p><label>來源 URL（必須 https://）<br>
-        <input name="source" value="{{ q.source }}" size="60"></label></p>
-      <p><label>啟用 <input type="checkbox" name="enabled" value="1" {% if q.enabled %}checked{% endif %}></label></p>
-      <button>{{ '新增' if not q.id else '儲存' }}</button>
-    </form>
-    """
-
-
-def _read_question_form():
-    section = request.form.get("section", "").strip()
-    valid = {k for k, _, _, _ in PLAN}
-    if section not in valid:
-        abort(400, "分區不正確。")
-    question = request.form.get("question", "").strip()
-    answer = request.form.get("answer", "").strip()
-    if not question or not answer:
-        abort(400, "題目和參考答案不能為空。")
-    follow = [line.strip() for line in request.form.get("follow", "").splitlines() if line.strip()]
-    framework = request.form.get("framework", "")[:4000].strip()
-    published = request.form.get("published", "").strip()
-    source = request.form.get("source", "").strip()
-    if section == "news":
-        if not published:
-            abort(400, "時事題必須填寫日期。")
-        try:
-            date.fromisoformat(published)
-        except ValueError:
-            abort(400, "日期格式須為 YYYY-MM-DD。")
-        if not source.startswith("https://"):
-            abort(400, "時事題來源必須以 https:// 開頭。")
-    enabled = 1 if request.form.get("enabled") else 0
-    return dict(section=section, question=question, answer=answer,
-                follow=json.dumps(follow, ensure_ascii=False),
-                follow_text="\n".join(follow),
-                framework=framework,
-                published=published, source=source, enabled=enabled)
-
-
-@app.get("/admin/questions")
-def admin_questions():
-    u = user()
-    if not u or not is_admin(u["id"]):
-        abort(403)
-    rows = db().execute("SELECT * FROM questions ORDER BY section, id").fetchall()
-    sections = {k: label for k, label, _, _ in PLAN}
-    return page("""
-    <h1>題目管理</h1>
-    <p><a href="/admin">← 返回管理介面</a></p>
-    <p><a href="/admin/questions/new">＋ 新增題目</a> · 共 {{ rows|length }} 題</p>
-    <form method="post" action="/admin/questions/autogen" style="margin:1rem 0">
-      {{ token() }}
-      <label>自動生成分區
-        <select name="section">
-          {% for k, label in sections.items() %}
-          <option value="{{ k }}">{{ label }} ({{ k }})</option>
-          {% endfor %}
-        </select></label>
-      <label>數量 <input type="number" name="count" value="3" min="1" max="20" style="width:5rem"></label>
-      <button>生成題目</button>
-      <small>（{{ 'LLM 已啟用' if llm_enabled else '未設 OPENAI_API_KEY，將用模板生成' }}）</small>
-    </form>
-    {% for section, label in sections.items() %}
-      <h2>{{ label }} <small>({{ section }})</small></h2>
-      <table>
-        <tr><th>ID</th><th>題目</th><th>追問數</th><th>框架</th><th>狀態</th><th>動作</th></tr>
-        {% for q in rows if q.section == section %}
-        <tr>
-          <td>{{ q.id }}</td>
-          <td>{{ q.question[:60] }}{% if q.question|length > 60 %}…{% endif %}</td>
-          <td>{{ parse_follow(q.follow)|length }}</td>
-          <td>{{ '有' if q.framework else '無' }}</td>
-          <td>{{ '啟用' if q.enabled else '停用' }}</td>
-          <td>
-            <a href="/admin/questions/{{ q.id }}/edit">編輯</a>
-            <form method="post" action="/admin/questions/{{ q.id }}/toggle" style="display:inline">{{ token() }}
-              <button>{{ '停用' if q.enabled else '啟用' }}</button></form>
-            <form method="post" action="/admin/questions/{{ q.id }}/delete" style="display:inline"
-                  onsubmit="return confirm('刪除題目？')">{{ token() }}
-              <button>刪除</button></form>
-          </td>
-        </tr>
-        {% endfor %}
-      </table>
-    {% endfor %}
-    """, rows=rows, sections=sections, llm_enabled=bool(OPENAI_API_KEY))
-
-
-@app.post("/admin/questions/autogen")
-def admin_questions_autogen():
-    u = user()
-    if not u or not is_admin(u["id"]):
-        abort(403)
-    section = request.form.get("section", "").strip()
-    if section not in {k for k, _, _, _ in PLAN}:
-        abort(400, "分區不正確。")
-    count = max(1, min(20, int(request.form.get("count", "3"))))
-    try:
-        auto_generate(section, count=count, use_llm=True)
-    except Exception as e:
-        app.logger.error("autogen failed: %s", e)
-        abort(500, f"自動生成失敗：{e}")
-    return redirect("/admin/questions", 303)
-
-
-@app.get("/admin/questions/new")
-def admin_question_new():
-    u = user()
-    if not u or not is_admin(u["id"]):
-        abort(403)
-    sections = [(k, label) for k, label, _, _ in PLAN]
-    return page(_question_form(), sections=sections, q={
-        "id": "", "section": "intro", "question": "", "answer": "",
-        "follow_text": "", "framework": "", "published": "", "source": "", "enabled": 1,
-    })
-
-
-@app.get("/admin/questions/<int:qid>/edit")
-def admin_question_edit(qid):
-    u = user()
-    if not u or not is_admin(u["id"]):
-        abort(403)
-    q = db().execute("SELECT * FROM questions WHERE id=?", (qid,)).fetchone()
-    if not q:
-        abort(404, "題目不存在。")
-    qd = dict(q)
-    qd["follow_text"] = "\n".join(_parse_follow(qd.get("follow")))
-    sections = [(k, label) for k, label, _, _ in PLAN]
-    return page(_question_form(), sections=sections, q=qd)
-
-
-@app.post("/admin/questions/new")
-def admin_question_create():
-    u = user()
-    if not u or not is_admin(u["id"]):
-        abort(403)
-    data = _read_question_form()
-    with db():
-        db().execute("""INSERT INTO questions
-            (section,question,answer,follow,framework,published,source,enabled)
-            VALUES (?,?,?,?,?,?,?,?)""",
-            (data["section"], data["question"], data["answer"], data["follow"],
-             data["framework"], data["published"], data["source"], data["enabled"]))
-    return redirect("/admin/questions", 303)
-
-
-@app.post("/admin/questions/<int:qid>/save")
-def admin_question_save(qid):
-    u = user()
-    if not u or not is_admin(u["id"]):
-        abort(403)
-    if not db().execute("SELECT 1 FROM questions WHERE id=?", (qid,)).fetchone():
-        abort(404, "題目不存在。")
-    data = _read_question_form()
-    with db():
-        db().execute("""UPDATE questions SET section=?, question=?, answer=?,
-            follow=?, framework=?, published=?, source=?, enabled=? WHERE id=?""",
-            (data["section"], data["question"], data["answer"], data["follow"],
-             data["framework"], data["published"], data["source"],
-             data["enabled"], qid))
-    return redirect("/admin/questions", 303)
-
-
-@app.post("/admin/questions/<int:qid>/toggle")
-def admin_question_toggle(qid):
-    u = user()
-    if not u or not is_admin(u["id"]):
-        abort(403)
-    with db():
-        db().execute("UPDATE questions SET enabled = 1 - enabled WHERE id=?", (qid,))
-    return redirect("/admin/questions", 303)
-
-
-@app.post("/admin/questions/<int:qid>/delete")
-def admin_question_delete(qid):
-    u = user()
-    if not u or not is_admin(u["id"]):
-        abort(403)
-    with db():
-        db().execute("DELETE FROM questions WHERE id=?", (qid,))
-    return redirect("/admin/questions", 303)
-
-
-# ---------- Admin: responses ----------
-
-@app.get("/admin/responses")
-def admin_responses():
-    u = user()
-    if not u or not is_admin(u["id"]):
-        abort(403)
-    rows = db().execute("""
-        SELECT r.*, u.name AS uname
-        FROM responses r JOIN users u ON u.id = r.uid
-        ORDER BY r.updated DESC LIMIT 300
-    """).fetchall()
-    out = []
-    for r in rows:
-        run = db().execute("SELECT cards FROM runs WHERE uid=? AND start=?",
-                           (r["uid"], r["run_start"])).fetchone()
-        qtext, qsection = "(題目已不可用)", ""
-        if run:
-            try:
-                cards = json.loads(run["cards"])
-                if 0 <= r["card_idx"] < len(cards):
-                    c = cards[r["card_idx"]]
-                    qtext = c.get("question", qtext)
-                    qsection = c.get("label", "")
-            except Exception:
-                pass
-        out.append({
-            "id": r["id"], "uid": r["uid"], "uname": r["uname"],
-            "run_start": r["run_start"], "card_idx": r["card_idx"],
-            "question": qtext, "section": qsection,
-            "text": r["text"], "audio_file": r["audio_file"],
-            "score": r["score"], "comment": r["comment"],
-            "updated": r["updated"],
-        })
-    return page("""
-    <h1>批改用戶回應</h1>
-    <p><a href="/admin">← 返回管理介面</a></p>
-    <p>最近 {{ rows|length }} 條回應。</p>
-    {% for r in rows %}
-      <article>
-        <small>回應 #{{ r.id }} · 用戶 <b>{{ r.uname }}</b> (uid {{ r.uid }})
-          · 題目 #{{ r.card_idx }} · {{ r.section }}</small>
-        <h2>{{ r.question }}</h2>
-        {% if r.text %}<p style="white-space:pre-wrap;background:#f1f6f5;padding:.6rem;border-radius:6px">{{ r.text }}</p>{% endif %}
-        {% if r.audio_file %}
-          <p><audio controls src="/response/audio/{{ r.uid }}/{{ r.audio_file }}"></audio></p>
-        {% endif %}
-        <form method="post" action="/admin/responses/{{ r.id }}/score">
-          {{ token() }}
-          <p>
-            <label>分數 <input type="number" name="score" min="0" max="100"
-              value="{{ r.score if r.score is not none else '' }}" style="width:6rem"></label>
-            <button type="submit">儲存評分</button>
-            {% if r.score is not none %}<span class="score">已評 {{ r.score }} 分</span>{% endif %}
-          </p>
-          <p><label>評語<br><textarea name="comment" rows="3">{{ r.comment }}</textarea></label></p>
+            <p>
+                <button type="submit">
+                    儲存示範影片
+                </button>
+            </p>
         </form>
-        <form method="post" action="/admin/responses/{{ r.id }}/clear" style="display:inline"
-              onsubmit="return confirm('清除評分？')">{{ token() }}
-          <button>清除評分</button></form>
-        <form method="post" action="/admin/responses/{{ r.id }}/delete" style="display:inline"
-              onsubmit="return confirm('刪除回應？')">{{ token() }}
-          <button>刪除回應</button></form>
-      </article>
-    {% else %}
-      <p>目前沒有回應。</p>
-    {% endfor %}
-    """, rows=out)
+
+        {% if video %}
+
+            <form method="post"
+                  action="/admin/video/delete"
+                  onsubmit="return confirm('確定移除示範影片？')">
+
+                {{ token() }}
+
+                <button class="danger">
+                    移除示範影片
+                </button>
+            </form>
+
+        {% endif %}
+
+        <p>
+            <a href="/">查看首頁效果</a>
+        </p>
+    </article>
+    """,
+        video=setting("demo_video"),
+        title=setting("demo_title"),
+        description=setting("demo_description")
+    )
 
 
-@app.post("/admin/responses/<int:rid>/score")
-def admin_response_score(rid):
-    u = user()
-    if not u or not is_admin(u["id"]):
-        abort(403)
-    row = db().execute("SELECT * FROM responses WHERE id=?", (rid,)).fetchone()
-    if not row:
-        abort(404)
-    raw = request.form.get("score", "").strip()
-    score = None
-    if raw:
+@app.post("/admin/video/save")
+def admin_video_save():
+    require_admin()
+
+    title = request.form.get(
+        "title", ""
+    ).strip()[:120]
+
+    description = request.form.get(
+        "description", ""
+    ).strip()[:2000]
+
+    if not title:
+        abort(400, "請填寫影片標題。")
+
+    uploaded = request.files.get("video")
+
+    new_filename = None
+    new_path = None
+
+    if uploaded and uploaded.filename:
+        if Path(uploaded.filename).suffix.lower() != ".mp4":
+            abort(400, "只接受MP4影片。")
+
+        header = uploaded.stream.read(32)
+        uploaded.stream.seek(0)
+
+        if len(header) < 12 or header[4:8] != b"ftyp":
+            abort(400, "未能識別MP4影片格式。")
+
+        new_filename = (
+            "demo_" + secrets.token_hex(16) + ".mp4"
+        )
+
+        new_path = VIDEO_DIR / new_filename
+
         try:
-            score = int(raw)
-        except ValueError:
-            abort(400, "分數必須係 0–100 之間的整數。")
-        if not 0 <= score <= 100:
-            abort(400, "分數必須係 0–100 之間的整數。")
-    comment = request.form.get("comment", "")[:4000].strip()
-    with db():
-        db().execute("""UPDATE responses SET score=?, comment=?,
-                        scored_by=?, scored_at=? WHERE id=?""",
-                     (score, comment, u["id"], time.time(), rid))
-    return redirect("/admin/responses", 303)
+            total = 0
 
+            with new_path.open("xb") as output:
+                while True:
+                    chunk = uploaded.stream.read(1024 * 1024)
 
-@app.post("/admin/responses/<int:rid>/clear")
-def admin_response_clear(rid):
-    u = user()
-    if not u or not is_admin(u["id"]):
-        abort(403)
-    with db():
-        db().execute("""UPDATE responses SET score=NULL, comment='',
-                        scored_by=NULL, scored_at=NULL WHERE id=?""", (rid,))
-    return redirect("/admin/responses", 303)
+                    if not chunk:
+                        break
 
+                    total += len(chunk)
 
-@app.post("/admin/responses/<int:rid>/delete")
-def admin_response_delete(rid):
-    u = user()
-    if not u or not is_admin(u["id"]):
-        abort(403)
-    row = db().execute("SELECT * FROM responses WHERE id=?", (rid,)).fetchone()
-    if not row:
-        abort(404)
-    f = (row["audio_file"] or "").strip()
-    if f:
-        path = AUDIO_DIR / str(row["uid"]) / f
-        try:
-            if path.exists():
-                path.unlink()
-        except OSError:
-            pass
-    with db():
-        db().execute("DELETE FROM responses WHERE id=?", (rid,))
-    return redirect("/admin/responses", 303)
+                    if total > VIDEO_LIMIT:
+                        abort(413)
 
+                    output.write(chunk)
 
-# ---------- User responses ----------
+        except Exception:
+            new_path.unlink(missing_ok=True)
+            raise
 
-def _current_run(uid):
-    return db().execute("SELECT * FROM runs WHERE uid=?", (uid,)).fetchone()
-
-
-@app.post("/response")
-def save_response_text():
-    uid = member()
-    run = _current_run(uid)
-    if not run or run["finished"]:
-        abort(400, "沒有進行中的面試。")
-    idx = int(request.form.get("idx", "-1"))
-    if not 0 <= idx < len(json.loads(run["cards"])):
-        abort(400, "題目索引不正確。")
-    text = request.form.get("text", "")[:10000].strip()
-    with db():
-        db().execute("""
-            INSERT INTO responses(uid, run_start, card_idx, text, updated)
-            VALUES (?,?,?,?,?)
-            ON CONFLICT(uid, run_start, card_idx) DO UPDATE SET
-              text=excluded.text, updated=excluded.updated
-        """, (uid, run["start"], idx, text, time.time()))
-    return redirect("/practice", 303)
-
-
-@app.post("/response/audio")
-def save_response_audio():
-    uid = member()
-    run = _current_run(uid)
-    if not run or run["finished"]:
-        abort(400, "沒有進行中的面試。")
-    idx = int(request.form.get("idx", "-1"))
-    if not 0 <= idx < len(json.loads(run["cards"])):
-        abort(400, "題目索引不正確。")
-    f = request.files.get("audio")
-    if not f or not f.filename:
-        abort(400, "沒有收到錄音檔。")
-    mime = (f.mimetype or "").lower()
-    if not mime.startswith("audio/"):
-        abort(400, "檔案唔係音訊格式。")
-    ext = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "mp4",
-           "audio/mpeg": "mp3", "audio/wav": "wav", "audio/x-wav": "wav"}.get(mime, "bin")
-    user_dir = AUDIO_DIR / str(uid)
-    user_dir.mkdir(parents=True, exist_ok=True)
-    fname = f"run_{int(run['start'])}_card_{idx}.{ext}"
-    (user_dir / fname).write_bytes(f.read())
-    with db():
-        db().execute("""
-            INSERT INTO responses(uid, run_start, card_idx, audio_file, updated)
-            VALUES (?,?,?,?,?)
-            ON CONFLICT(uid, run_start, card_idx) DO UPDATE SET
-              audio_file=excluded.audio_file, updated=excluded.updated
-        """, (uid, run["start"], idx, fname, time.time()))
-    return redirect("/practice", 303)
-
-
-@app.get("/response/audio/<int:target_uid>/<filename>")
-def serve_response_audio(target_uid, filename):
-    me = user()
-    if not me:
-        abort(401)
-    if me["id"] != target_uid and not is_admin(me["id"]):
-        abort(403)
-    if "/" in filename or "\\" in filename or ".." in filename:
-        abort(400)
-    path = AUDIO_DIR / str(target_uid) / filename
-    if not path.exists():
-        abort(404)
-    return send_file(str(path))
-
-
-# ---------- Framework API ----------
-
-@app.get("/framework/<float:run_start>/<int:idx>")
-def get_framework(run_start, idx):
-    uid = member()
-    run = db().execute(
-        "SELECT * FROM runs WHERE uid=? AND ABS(start-?) < 0.001",
-        (uid, run_start)).fetchone()
-    if not run:
-        abort(404, "找不到這次練習。")
     try:
-        cards = json.loads(run["cards"])
-    except Exception as e:
-        app.logger.error("bad cards JSON uid=%s start=%s: %s", uid, run["start"], e)
-        abort(500, "練習資料損壞，請重新開始面試。")
-    if not 0 <= idx < len(cards):
-        abort(404, "題目不存在。")
-    c = cards[idx]
-    fw = (c.get("framework") or "").strip()
-    if not fw:
-        row = db().execute(
-            "SELECT framework FROM questions WHERE section=? AND question=? LIMIT 1",
-            (c.get("section", ""), (c.get("question") or "").strip())
-        ).fetchone()
-        if row and (row["framework"] or "").strip():
-            fw = row["framework"].strip()
-    if not fw:
-        fw = "（此題未設思考框架。管理員可到「題目管理」為此題新增框架。）"
-    return app.response_class(fw, mimetype="text/plain; charset=utf-8")
+        with db():
+            db().execute("BEGIN IMMEDIATE")
+
+            old_filename = setting("demo_video")
+
+            if not new_filename and not old_filename:
+                abort(400, "請先選擇示範影片。")
+
+            save_setting("demo_title", title)
+
+            save_setting(
+                "demo_description",
+                description
+            )
+
+            if new_filename:
+                save_setting(
+                    "demo_video",
+                    new_filename
+                )
+
+    except Exception:
+        if new_path:
+            new_path.unlink(missing_ok=True)
+        raise
+
+    if new_filename and old_filename:
+        try:
+            old_path = VIDEO_DIR / Path(old_filename).name
+            old_path.unlink(missing_ok=True)
+        except OSError:
+            app.logger.warning(
+                "Unable to remove previous video."
+            )
+
+    flash("示範影片已成功更新。")
+
+    return redirect("/admin/video", 303)
 
 
-# ---------- Timed interview ----------
+@app.post("/admin/video/delete")
+def admin_video_delete():
+    require_admin()
+
+    with db():
+        db().execute("BEGIN IMMEDIATE")
+        previous = setting("demo_video")
+        save_setting("demo_video", "")
+
+    if previous:
+        try:
+            (VIDEO_DIR / Path(previous).name).unlink(
+                missing_ok=True
+            )
+        except OSError:
+            app.logger.warning(
+                "Unable to remove old video file."
+            )
+
+    flash("示範影片已移除。")
+
+    return redirect("/admin/video", 303)
+
+
+# ============================================================
+# QUESTION SELECTION
+# ============================================================
+
+def draw_interview():
+    today = datetime.now(HK).date()
+
+    rows = [
+        dict(row)
+        for row in all_rows(
+            "SELECT * FROM questions WHERE enabled=1"
+        )
+    ]
+
+    if EXTRA.exists():
+        extra = json.loads(
+            EXTRA.read_text(encoding="utf-8")
+        )
+
+        if not isinstance(extra, list):
+            raise ValueError(
+                "extra_questions.json must contain a list."
+            )
+
+        rows.extend(
+            row for row in extra
+            if isinstance(row, dict)
+            and row.get("enabled", 1)
+        )
+
+    chosen = []
+
+    for section, label, count, seconds in PLAN:
+        pool = {}
+
+        for row in rows:
+            if row.get("section") != section:
+                continue
+
+            question = str(
+                row.get("question") or ""
+            ).strip()
+
+            answer = str(
+                row.get("answer") or ""
+            ).strip()
+
+            if not question or not answer:
+                continue
+
+            if section == "news":
+                try:
+                    published = date.fromisoformat(
+                        row.get("published") or ""
+                    )
+
+                except (ValueError, TypeError):
+                    continue
+
+                age = (today - published).days
+
+                if not 0 <= age <= 90:
+                    continue
+
+                if not str(
+                    row.get("source") or ""
+                ).startswith("https://"):
+                    continue
+
+            pool[question] = row
+
+        if section == "news" and not pool:
+            pool["fallback"] = {
+                "section": "news",
+                "question":
+                    "請分享一宗過去九十日內嘅新聞，"
+                    "並分析事件同入境工作嘅關係。",
+                "answer":
+                    "先交代日期、可靠來源及已核實事實，"
+                    "再分析對市民及部門工作嘅影響，"
+                    "最後提出個人建議。",
+                "framework":
+                    "日期及來源 → 事實 → 影響 → 建議",
+                "follow": [
+                    "你點確認新聞內容準確？",
+                    "你嘅建議有咩限制？"
+                ],
+                "published": "",
+                "source": ""
+            }
+
+        if len(pool) < count:
+            raise ValueError(
+                f"Not enough questions in {section}"
+            )
+
+        selected = random.sample(
+            list(pool.values()),
+            count
+        )
+
+        for row in selected:
+            chosen.append({
+                **row,
+                "label": label,
+                "seconds": seconds,
+                "follow": parse_follow(
+                    row.get("follow")
+                ),
+                "framework": row.get("framework") or "",
+            })
+
+    return chosen
+
+
+# ============================================================
+# START INTERVIEW - FIXED FREE TRIAL
+# ============================================================
 
 @app.post("/start")
 def start():
-    uid = member()
-    is_trial = 0
-       if not paid(uid):
-        cols = {r["name"] for r in db().execute("PRAGMA table_info(users)").fetchall()}
-        if "trial_used" not in cols:
-            with db():
-                db().execute("ALTER TABLE users ADD COLUMN trial_used INTEGER NOT NULL DEFAULT 0")
-        with db():
-            cur = db().execute(
-                "UPDATE users SET trial_used=1 WHERE id=? AND (trial_used=0 OR trial_used IS NULL)",
-                (uid,))
-            if cur.rowcount == 0:
-                abort(403, "免費試用已用完，請購買練習通行證。")
-        is_trial = 1
-    cards = draw_interview()
+    u = require_user()
+    uid = u["id"]
+
+    if not paid(uid) and not trial_available(uid):
+        previous = get_run(uid)
+
+        if previous and previous["is_trial"] == 1:
+            return redirect("/practice", 303)
+
+        return redirect("/pay", 303)
+
+    # Generate questions before consuming a trial.
+    try:
+        cards = draw_interview()
+
+        if len(cards) != QUESTION_COUNT:
+            raise ValueError("Incomplete interview.")
+
+        cards_json = encode(cards)
+
+    except Exception:
+        app.logger.exception(
+            "Unable to generate interview."
+        )
+
+        abort(
+            500,
+            "未能建立面試，免費試用次數未被扣除。"
+        )
+
+    # Trial consumption and interview creation are atomic.
     with db():
-        db().execute("""INSERT INTO runs(uid,start,cards,finished,is_trial,skipped)
-                     VALUES (?,?,?,0,?, '[]')
-                     ON CONFLICT(uid) DO UPDATE SET start=excluded.start,
-                     cards=excluded.cards,finished=0,is_trial=excluded.is_trial,
-                     skipped='[]'""",
-                     (uid, time.time(), json.dumps(cards, ensure_ascii=False), is_trial))
+        db().execute("BEGIN IMMEDIATE")
+
+        is_trial = 0 if paid(uid) else 1
+
+        if is_trial:
+            result = db().execute(
+                """
+                UPDATE users
+                SET trial_used=1
+                WHERE id=?
+                AND (
+                    trial_used=0
+                    OR trial_used IS NULL
+                )
+                """,
+                (uid,)
+            )
+
+            if result.rowcount != 1:
+                previous = get_run(uid)
+
+                if previous and previous["is_trial"]:
+                    return redirect("/practice", 303)
+
+                return redirect("/pay", 303)
+
+        db().execute(
+            """
+            INSERT INTO runs(
+                uid,start,cards,finished,
+                is_trial,skipped,time_offset
+            )
+            VALUES (?,?,?,0,?,'[]',0)
+
+            ON CONFLICT(uid) DO UPDATE SET
+                start=excluded.start,
+                cards=excluded.cards,
+                finished=0,
+                is_trial=excluded.is_trial,
+                skipped='[]',
+                time_offset=0
+            """,
+            (
+                uid,
+                time.time(),
+                cards_json,
+                is_trial
+            )
+        )
+
     return redirect("/practice", 303)
 
 
+# ============================================================
+# INTERVIEW PAGE
+# ============================================================
+
 @app.get("/practice")
 def practice():
-    uid = member()
-    run = db().execute("SELECT * FROM runs WHERE uid=?", (uid,)).fetchone()
+    u, run = accessible_run()
+
     if not run:
         return redirect("/", 303)
+
     cards = json.loads(run["cards"])
     skipped = set(json.loads(run["skipped"] or "[]"))
-    elapsed = max(0, time.time() - run["start"])
-    badge = "免費試用" if run["is_trial"] else "已付款練習"
-    badge_html = f'<p><small>{badge}</small></p>'
 
-    resp_rows = db().execute(
-        "SELECT * FROM responses WHERE uid=? AND run_start=?",
-        (uid, run["start"])).fetchall()
-    responses = {r["card_idx"]: dict(r) for r in resp_rows}
+    answers = {
+        row["card_idx"]: dict(row)
+        for row in all_rows(
+            """
+            SELECT * FROM responses
+            WHERE uid=? AND run_start=?
+            """,
+            (u["id"], run["start"])
+        )
+    }
 
-    if run["finished"] or elapsed >= TOTAL:
+    passed = elapsed(run)
+
+    if run["finished"] or passed >= TOTAL:
         return page("""
-        <h1>面試回顧</h1>""" + badge_html + """
-        <p>以下係參考答法，唔係官方評分準則。跳過嘅題目以「已跳過」標示。</p>
-        {% for c in cards %}
-        {% set resp = responses.get(loop.index0) %}
+        <h1>面試回顧</h1>
+
         <article>
-          <small>{{ loop.index }} · {{ c.label }}{% if loop.index0 in skipped %} · 已跳過{% endif %}</small>
-          <h2>{{ c.question }}</h2>
-          <p>
-            <button type="button" class="fw-open"
-                    data-run="{{ run.start }}" data-idx="{{ loop.index0 }}"
-                    style="background:#0f766e">📖 睇思考框架</button>
-          </p>
-          <p><b>參考答案：</b></p>
-          <p style="white-space:pre-wrap">{{ c.answer }}</p>
-          {% if c.follow %}<div><b>追問：</b><ul>
-            {% for f in c.follow %}<li>{{ f }}</li>{% endfor %}
-          </ul></div>{% endif %}
-          {% if resp and (resp.text or resp.audio_file) %}
-            <div style="border-top:1px solid #ccdad7;margin-top:.8rem;padding-top:.6rem">
-              <b>你嘅答案：</b>
-              {% if resp.text %}<p style="white-space:pre-wrap">{{ resp.text }}</p>{% endif %}
-              {% if resp.audio_file %}
-                <audio controls src="/response/audio/{{ uid }}/{{ resp.audio_file }}"></audio>
-              {% endif %}
-              {% if resp.score is not none %}
-                <p class="score">管理員評分：{{ resp.score }} / 100</p>
-                {% if resp.comment %}<p><b>評語：</b>{{ resp.comment }}</p>{% endif %}
-              {% else %}
-                <p><small>尚未評分。</small></p>
-              {% endif %}
-            </div>
-          {% endif %}
-          {% if c.source %}<a href="{{ c.source }}" target="_blank" rel="noopener noreferrer">
-            公布原文 · {{ c.published }}</a>{% endif %}
+            <p>
+                已完成本次模擬面試。
+                以下參考答案並非官方評分準則。
+            </p>
         </article>
+
+        {% for c in cards %}
+
+            {% set idx = loop.index0 %}
+            {% set response = answers.get(idx) %}
+
+            <article>
+                <small>
+                    第 {{ loop.index }} 題 · {{ c.label }}
+
+                    {% if idx in skipped %}
+                        · 已跳過
+                    {% endif %}
+                </small>
+
+                <h2>{{ c.question }}</h2>
+
+                <details>
+                    <summary>📖 思考框架</summary>
+                    <p class="pre">
+                        {{ c.framework or '此題尚未設定框架。' }}
+                    </p>
+                </details>
+
+                <h3>參考答案</h3>
+
+                <p class="pre">{{ c.answer }}</p>
+
+                {% if c.follow %}
+                    <h3>延伸追問</h3>
+
+                    <ul>
+                    {% for f in c.follow %}
+                        <li>{{ f }}</li>
+                    {% endfor %}
+                    </ul>
+                {% endif %}
+
+                {% if response %}
+
+                    <hr>
+
+                    <h3>你的答案</h3>
+
+                    <p class="pre">{{ response.text }}</p>
+
+                    {% if response.audio_file %}
+                        <audio controls
+                            src="/audio/{{ response.id }}">
+                        </audio>
+                    {% endif %}
+
+                    {% if response.score is not none %}
+                        <p class="score">
+                            管理員評分：
+                            {{ response.score }} / 100
+                        </p>
+                    {% else %}
+                        <small>尚未評分</small>
+                    {% endif %}
+
+                    {% if response.comment %}
+                        <p class="pre">
+                            評語：{{ response.comment }}
+                        </p>
+                    {% endif %}
+
+                {% endif %}
+
+                {% if c.source and c.source.startswith('https://') %}
+                    <a href="{{ c.source }}"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        參考來源 · {{ c.published }}
+                    </a>
+                {% endif %}
+            </article>
+
         {% endfor %}
-        {% if trial_run %}
-          <p><b>免費試用已用完。</b>購買通行證可無限次重複練習。</p>
-          <p><a href="/pay">購買練習通行證</a></p>
-        {% else %}
-          {{ action('/start','重新抽題') }}
+
+        <article>
+            {% if unlocked %}
+                {{ action('/start','重新抽題') }}
+            {% else %}
+                <p>免費試用已完成。</p>
+
+                <a class="btn" href="/pay">
+                    購買無限次練習通行證
+                </a>
+            {% endif %}
+
+            <a href="/" class="btn secondary">
+                返回首頁
+            </a>
+        </article>
+        """,
+            cards=cards,
+            answers=answers,
+            skipped=skipped,
+            unlocked=paid(u["id"])
+        )
+
+    idx, end = current_index(cards, passed)
+
+    if idx is None:
+        return redirect("/practice", 303)
+
+    card = cards[idx]
+
+    response = answers.get(idx, {})
+
+    return page("""
+    <div class="timer">
+        <span>
+            第 {{ idx + 1 }} / {{ n }} 題
+            · {{ card.label }}
+        </span>
+
+        <span>
+            本題 <b id="slot"></b>
+        </span>
+
+        <span>
+            全場 <b id="total"></b>
+        </span>
+    </div>
+
+    <article>
+        <small>
+            {{ '免費試用' if trial else '已付款練習' }}
+        </small>
+
+        <h1>{{ card.question }}</h1>
+
+        <details>
+            <summary>📖 睇思考框架</summary>
+
+            <p class="pre">{{ card.framework or '此題尚未設定框架。' }}</p>
+        </details>
+
+        <details>
+            <summary>展開延伸追問</summary>
+
+            <ul>
+                {% for f in card.follow %}
+                    <li>{{ f }}</li>
+                {% endfor %}
+            </ul>
+        </details>
+
+        <small>
+            時間到會自動轉題。請在倒數結束前儲存答案。
+        </small>
+    </article>
+
+    <article>
+        <h2>你的文字答案</h2>
+
+        <form method="post" action="/response">
+            {{ token() }}
+
+            <input type="hidden" name="idx" value="{{ idx }}">
+            <input type="hidden" name="run_start"
+                   value="{{ run.start }}">
+
+            <textarea name="text" rows="7"
+                maxlength="10000"
+                placeholder="輸入你的答案…">{{ response.get('text','') }}</textarea>
+
+            <button>儲存文字答案</button>
+        </form>
+    </article>
+
+    <article>
+        <h2>🎤 錄音作答</h2>
+
+        <p>
+            <button type="button" id="record">
+                開始錄音
+            </button>
+
+            <button type="button"
+                    id="stop"
+                    class="danger"
+                    disabled>
+                停止錄音
+            </button>
+        </p>
+
+        <p id="record-status">
+            錄音為自願功能，須允許麥克風權限。
+        </p>
+
+        <audio id="preview" controls hidden></audio>
+
+        <form method="post"
+              action="/response/audio"
+              enctype="multipart/form-data">
+
+            {{ token() }}
+
+            <input type="hidden" name="idx" value="{{ idx }}">
+
+            <input type="hidden" name="run_start"
+                   value="{{ run.start }}">
+
+            <input type="file" name="audio"
+                id="audio-file"
+                accept="audio/*"
+                required>
+
+            <button>上載錄音</button>
+        </form>
+
+        <small>
+            錄音上限15MB。請於本題結束前完成上載。
+        </small>
+
+        {% if response.get('audio_file') %}
+
+            <p>已儲存錄音：</p>
+
+            <audio controls
+                src="/audio/{{ response.id }}">
+            </audio>
+
         {% endif %}
+    </article>
 
-        <div id="fw-modal"
-             style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);
-                    z-index:9999;align-items:center;justify-content:center">
-          <div style="background:white;max-width:36rem;width:92%;max-height:80vh;
-                      overflow:auto;border-radius:12px;padding:1rem 1.2rem;
-                      box-shadow:0 10px 30px rgba(0,0,0,.3)">
-            <div style="display:flex;justify-content:space-between;align-items:center">
-              <h2 style="margin:.2rem 0">思考框架</h2>
-              <button type="button" id="fw-close" style="background:#475569">關閉</button>
-            </div>
-            <pre id="fw-body" style="white-space:pre-wrap;font:inherit;
-                 background:#f1f6f5;padding:.8rem;border-radius:8px;margin:.6rem 0 0"></pre>
-          </div>
-        </div>
-        <script>
-        (function(){
-          const modal = document.getElementById('fw-modal');
-          const body = document.getElementById('fw-body');
-          const close = document.getElementById('fw-close');
-          document.querySelectorAll('.fw-open').forEach(btn => {
-            btn.addEventListener('click', async () => {
-              body.textContent = '載入中…';
-              modal.style.display = 'flex';
-              try {
-                const r = await fetch(`/framework/${btn.dataset.run}/${btn.dataset.idx}`);
-                if (!r.ok) throw new Error(await r.text());
-                body.textContent = await r.text();
-              } catch (err) {
-                body.textContent = '載入失敗：' + err.message;
-              }
-            });
-          });
-          close.addEventListener('click', () => modal.style.display = 'none');
-          modal.addEventListener('click', e => {
-            if (e.target === modal) modal.style.display = 'none';
-          });
-        })();
-        </script>
-        """, cards=cards, trial_run=bool(run["is_trial"]),
-                    skipped=skipped, responses=responses, uid=uid,
-                    run=run)
+    <article>
+        <form method="post"
+              action="/skip"
+              class="inline">
 
-    end = 0
-    for i, c in enumerate(cards, 1):
-        end += c["seconds"]
-        if elapsed < end:
-            idx = i - 1
-            resp = responses.get(idx, {})
-            return page("""
-            <small>第 {{ i }} / {{ n }} 題 · {{ c.label }}　·　{{ badge }}</small>
-            <p>本題剩餘 <b id="slot"></b>　全場剩餘 <b id="total"></b></p>
+            {{ token() }}
 
-            <article>
-              <h1>{{ c.question }}</h1>
-              <p>
-                <button type="button" class="fw-open"
-                        data-run="{{ run.start }}" data-idx="{{ idx }}"
-                        style="background:#0f766e">📖 睇思考框架</button>
-              </p>
-              <details><summary>講完主答？展開追問</summary>
-                <ul>{% for f in c.follow %}<li>{{ f }}</li>{% endfor %}</ul>
-              </details>
-            </article>
+            <input type="hidden" name="idx" value="{{ idx }}">
 
-            <p>請口頭作答。時間到會自動轉題；重新整理唔會重設計時。</p>
+            <input type="hidden" name="run_start"
+                   value="{{ run.start }}">
 
-            <h3>你嘅回應</h3>
-            <article>
-              <form method="post" action="/response">
-                {{ token() }}
-                <input type="hidden" name="idx" value="{{ idx }}">
-                <textarea name="text" rows="5" placeholder="輸入你嘅答案…"
-                          style="width:100%;font:inherit;padding:.5rem">{{ resp.get('text','') }}</textarea>
-                <button type="submit">儲存文字答案</button>
-              </form>
+            <button class="secondary">
+                跳過此題
+            </button>
+        </form>
 
-              <hr>
-              <div id="recorder">
-                <button type="button" id="record-btn">🎤 開始錄音</button>
-                <button type="button" id="stop-btn" disabled>⏹ 停止</button>
-                <audio id="playback" controls style="display:none;margin-top:.5rem"></audio>
-                <form method="post" action="/response/audio" id="upload-form"
-                      enctype="multipart/form-data" style="display:none;margin-top:.5rem">
-                  {{ token() }}
-                  <input type="hidden" name="idx" value="{{ idx }}">
-                  <input type="file" name="audio" id="audio-input" accept="audio/*">
-                  <button type="submit">上載錄音</button>
-                </form>
-                <p id="rec-status"><small>需要麥克風權限。</small></p>
-              </div>
-              {% if resp.get('audio_file') %}
-                <p>已儲存錄音：<audio controls src="/response/audio/{{ uid }}/{{ resp.audio_file }}"></audio></p>
-              {% endif %}
-              {% if resp.get('score') is not none %}
-                <p class="score">管理員評分：{{ resp.score }} / 100</p>
-                {% if resp.get('comment') %}<p><b>評語：</b>{{ resp.comment }}</p>{% endif %}
-              {% endif %}
-            </article>
+        <form method="post"
+              action="/finish"
+              class="inline"
+              onsubmit="return confirm('確定提早結束面試並查看答案？')">
 
-            <form method="post" action="/skip" style="display:inline">
-              {{ token() }}<input type="hidden" name="idx" value="{{ idx }}">
-              <button>跳過此題</button></form>
-            <form method="post" action="/finish" style="display:inline">
-              {{ token() }}
-              <button onclick="return confirm('提早結束並查看答案？')">提早結束及查看答案</button></form>
-            <noscript>請重新整理頁面，以顯示目前題目。</noscript>
+            {{ token() }}
 
-            <div id="fw-modal"
-                 style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);
-                        z-index:9999;align-items:center;justify-content:center">
-              <div style="background:white;max-width:36rem;width:92%;max-height:80vh;
-                          overflow:auto;border-radius:12px;padding:1rem 1.2rem;
-                          box-shadow:0 10px 30px rgba(0,0,0,.3)">
-                <div style="display:flex;justify-content:space-between;align-items:center">
-                  <h2 style="margin:.2rem 0">思考框架</h2>
-                  <button type="button" id="fw-close" style="background:#475569">關閉</button>
-                </div>
-                <pre id="fw-body" style="white-space:pre-wrap;font:inherit;
-                     background:#f1f6f5;padding:.8rem;border-radius:8px;margin:.6rem 0 0"></pre>
-              </div>
-            </div>
+            <input type="hidden" name="run_start"
+                   value="{{ run.start }}">
 
-            <script>
-            (function(){
-              const modal = document.getElementById('fw-modal');
-              const body = document.getElementById('fw-body');
-              const close = document.getElementById('fw-close');
-              document.querySelectorAll('.fw-open').forEach(btn => {
-                btn.addEventListener('click', async () => {
-                  body.textContent = '載入中…';
-                  modal.style.display = 'flex';
-                  try {
-                    const r = await fetch(`/framework/${btn.dataset.run}/${btn.dataset.idx}`);
-                    if (!r.ok) throw new Error(await r.text());
-                    body.textContent = await r.text();
-                  } catch (err) {
-                    body.textContent = '載入失敗：' + err.message;
-                  }
-                });
-              });
-              close.addEventListener('click', () => modal.style.display = 'none');
-              modal.addEventListener('click', e => {
-                if (e.target === modal) modal.style.display = 'none';
-              });
-            })();
-            </script>
+            <button class="danger">
+                提早結束面試
+            </button>
+        </form>
+    </article>
 
-            <script>
-            const t0 = Date.now(), slot = {{ left }}, total = {{ remaining }};
-            const fmt = n => Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
-            let dirty = false;
-            const ta = document.querySelector('textarea[name=text]');
-            if (ta) ta.addEventListener('input', () => dirty = true);
-            document.querySelectorAll('form').forEach(f => {
-              if (['/response','/response/audio','/skip','/finish'].includes(f.action.split('/').slice(3).join('/'))) {
-                f.addEventListener('submit', () => dirty = false);
-              }
-            });
-            function tick(){
-              const passed = Math.floor((Date.now()-t0)/1000);
-              document.getElementById('slot').textContent = fmt(Math.max(0,slot-passed));
-              document.getElementById('total').textContent = fmt(Math.max(0,total-passed));
-              if(passed >= slot && !dirty && !window.__recording) location.reload();
+    <script>
+    const started = Date.now();
+    const slotSeconds = {{ left }};
+    const totalSeconds = {{ remaining }};
+
+    let submitting = false;
+
+    document.querySelectorAll('form').forEach(form=>{
+        form.addEventListener('submit',event=>{
+            if(!event.defaultPrevented){
+                submitting = true;
             }
-            tick(); setInterval(tick,250);
+        });
+    });
 
-            (function(){
-              const recBtn = document.getElementById('record-btn');
-              const stopBtn = document.getElementById('stop-btn');
-              const playback = document.getElementById('playback');
-              const uploadForm = document.getElementById('upload-form');
-              const audioInput = document.getElementById('audio-input');
-              const status = document.getElementById('rec-status');
-              let recorder = null, chunks = [];
-              window.__recording = false;
+    function formatSeconds(n){
+        n = Math.max(0,n);
 
-              if (!navigator.mediaDevices || !window.MediaRecorder) {
-                status.textContent = '此瀏覽器不支援錄音。';
-                recBtn.disabled = true;
-                return;
-              }
-              recBtn.addEventListener('click', async () => {
-                try {
-                  const stream = await navigator.mediaDevices.getUserMedia({audio: true});
-                  chunks = [];
-                  recorder = new MediaRecorder(stream);
-                  window.__recording = true;
-                  recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
-                  recorder.onstop = () => {
-                    const blob = new Blob(chunks, {type: recorder.mimeType || 'audio/webm'});
-                    playback.src = URL.createObjectURL(blob);
-                    playback.style.display = 'block';
-                    const m = recorder.mimeType || '';
-                    const ext = m.includes('ogg') ? 'ogg' : m.includes('mp4') ? 'mp4' : 'webm';
-                    const file = new File([blob], 'recording.' + ext, {type: blob.type});
-                    const dt = new DataTransfer();
-                    dt.items.add(file);
-                    audioInput.files = dt.files;
-                    uploadForm.style.display = 'block';
-                    stream.getTracks().forEach(t => t.stop());
-                    status.textContent = '錄音完成，可播放或上載。';
-                    window.__recording = false;
-                  };
-                  recorder.start();
-                  recBtn.disabled = true;
-                  stopBtn.disabled = false;
-                  status.textContent = '錄音中…';
-                } catch (err) {
-                  status.textContent = '無法存取麥克風：' + err.message;
-                  window.__recording = false;
+        return Math.floor(n/60)
+            + ':'
+            + String(n%60).padStart(2,'0');
+    }
+
+    function tick(){
+        const passed = Math.floor(
+            (Date.now()-started)/1000
+        );
+
+        const left = slotSeconds-passed;
+
+        document.getElementById('slot').textContent =
+            formatSeconds(left);
+
+        document.getElementById('total').textContent =
+            formatSeconds(totalSeconds-passed);
+
+        if(left <= 15){
+            document.getElementById('slot').style.color =
+                '#ffcb80';
+        }
+
+        if(left <= 0 && !submitting){
+            window.location.reload();
+        }
+    }
+
+    tick();
+
+    setInterval(tick,500);
+
+    const recordButton = document.getElementById('record');
+    const stopButton = document.getElementById('stop');
+    const audioInput = document.getElementById('audio-file');
+    const preview = document.getElementById('preview');
+    const status = document.getElementById('record-status');
+
+    let recorder;
+    let stream;
+    let chunks = [];
+    let previewUrl;
+
+    if(!navigator.mediaDevices || !window.MediaRecorder){
+        recordButton.disabled = true;
+
+        status.textContent =
+            '此瀏覽器不支援即時錄音，可以直接選擇音訊檔案。';
+    }
+
+    recordButton.addEventListener('click', async ()=>{
+        recordButton.disabled = true;
+
+        try{
+            stream = await navigator.mediaDevices.getUserMedia({
+                audio:true
+            });
+
+            chunks = [];
+
+            recorder = new MediaRecorder(stream);
+
+            recorder.ondataavailable = event=>{
+                if(event.data.size){
+                    chunks.push(event.data);
                 }
-              });
-              stopBtn.addEventListener('click', () => {
-                if (recorder && recorder.state === 'recording') {
-                  recorder.stop();
-                  recBtn.disabled = false;
-                  stopBtn.disabled = true;
-                }
-              });
-            })();
-            </script>""", c=c, i=i, idx=idx, n=len(cards),
-                        left=math.ceil(end-elapsed),
-                        remaining=math.ceil(TOTAL-elapsed), badge=badge,
-                        resp=resp, uid=uid, run=run)
-    abort(500)
+            };
 
+            recorder.onstop = ()=>{
+                stream.getTracks().forEach(t=>t.stop());
+
+                const type = recorder.mimeType || 'audio/webm';
+
+                const blob = new Blob(chunks,{type});
+
+                if(previewUrl){
+                    URL.revokeObjectURL(previewUrl);
+                }
+
+                previewUrl = URL.createObjectURL(blob);
+
+                preview.src = previewUrl;
+                preview.hidden = false;
+
+                const extension =
+                    type.includes('mp4') ? 'm4a' :
+                    type.includes('ogg') ? 'ogg' : 'webm';
+
+                try{
+                    const file = new File(
+                        [blob],
+                        'recording.'+extension,
+                        {type}
+                    );
+
+                    const transfer = new DataTransfer();
+
+                    transfer.items.add(file);
+
+                    audioInput.files = transfer.files;
+
+                    status.textContent =
+                        '錄音完成，請按「上載錄音」儲存。';
+
+                }catch(error){
+                    status.textContent =
+                        '未能自動選取錄音，請使用手動上載。';
+                }
+
+                recordButton.disabled = false;
+                stopButton.disabled = true;
+            };
+
+            recorder.start();
+
+            stopButton.disabled = false;
+
+            status.textContent = '🔴 錄音中…';
+
+        }catch(error){
+            if(stream){
+                stream.getTracks().forEach(t=>t.stop());
+            }
+
+            recordButton.disabled = false;
+
+            status.textContent =
+                '未能啟用麥克風，請檢查瀏覽器權限。';
+        }
+    });
+
+    stopButton.addEventListener('click',()=>{
+        if(recorder && recorder.state==='recording'){
+            stopButton.disabled = true;
+            recorder.stop();
+        }
+    });
+
+    window.addEventListener('pagehide',()=>{
+        if(stream){
+            stream.getTracks().forEach(t=>t.stop());
+        }
+    });
+    </script>
+    """,
+        card=card,
+        response=response,
+        idx=idx,
+        n=len(cards),
+        run=run,
+        trial=bool(run["is_trial"]),
+        left=math.ceil(end - passed),
+        remaining=math.ceil(TOTAL - passed)
+    )
+
+
+# ============================================================
+# SAVE ANSWERS
+# ============================================================
+
+@app.post("/response")
+def save_text():
+    with db():
+        db().execute("BEGIN IMMEDIATE")
+
+        u, run, cards, idx, end = active_run()
+
+        text = request.form.get(
+            "text", ""
+        ).strip()[:10000]
+
+        db().execute(
+            """
+            INSERT INTO responses(
+                uid,run_start,card_idx,
+                text,updated,question_text
+            )
+            VALUES (?,?,?,?,?,?)
+
+            ON CONFLICT(uid,run_start,card_idx)
+            DO UPDATE SET
+                text=excluded.text,
+                updated=excluded.updated,
+                question_text=excluded.question_text
+            """,
+            (
+                u["id"],
+                run["start"],
+                idx,
+                text,
+                time.time(),
+                cards[idx]["question"]
+            )
+        )
+
+    flash("文字答案已儲存。")
+
+    return redirect("/practice", 303)
+
+
+def save_upload(upload, folder, allowed):
+    if not upload or not upload.filename:
+        abort(400, "請選擇檔案。")
+
+    mime = (upload.mimetype or "").split(";")[0].lower()
+
+    if mime not in allowed:
+        abort(400, "不支援此檔案格式。")
+
+    data = upload.stream.read(FILE_LIMIT + 1)
+
+    if not data:
+        abort(400, "檔案沒有內容。")
+
+    if len(data) > FILE_LIMIT:
+        abort(413)
+
+    if mime == "image/png" and not data.startswith(
+        b"\x89PNG\r\n\x1a\n"
+    ):
+        abort(400, "PNG圖片格式不正確。")
+
+    if mime == "image/jpeg" and not data.startswith(
+        b"\xff\xd8\xff"
+    ):
+        abort(400, "JPEG圖片格式不正確。")
+
+    if mime == "application/pdf" and not data.startswith(
+        b"%PDF-"
+    ):
+        abort(400, "PDF檔案格式不正確。")
+
+    folder.mkdir(parents=True, exist_ok=True)
+
+    filename = (
+        secrets.token_hex(20)
+        + "."
+        + allowed[mime]
+    )
+
+    (folder / filename).write_bytes(data)
+
+    return filename, mime
+
+
+@app.post("/response/audio")
+def save_audio():
+    u, run, cards, idx, end = active_run()
+
+    folder = AUDIO_DIR / str(u["id"])
+
+    filename, mime = save_upload(
+        request.files.get("audio"),
+        folder,
+        {
+            "audio/webm": "webm",
+            "audio/ogg": "ogg",
+            "audio/mp4": "m4a",
+            "audio/x-m4a": "m4a",
+            "audio/mpeg": "mp3",
+            "audio/wav": "wav",
+            "audio/x-wav": "wav",
+        }
+    )
+
+    try:
+        with db():
+            db().execute("BEGIN IMMEDIATE")
+
+            u, run, cards, idx, end = active_run()
+
+            db().execute(
+                """
+                INSERT INTO responses(
+                    uid,run_start,card_idx,
+                    audio_file,updated,question_text
+                )
+                VALUES (?,?,?,?,?,?)
+
+                ON CONFLICT(uid,run_start,card_idx)
+                DO UPDATE SET
+                    audio_file=excluded.audio_file,
+                    updated=excluded.updated,
+                    question_text=excluded.question_text
+                """,
+                (
+                    u["id"],
+                    run["start"],
+                    idx,
+                    filename,
+                    time.time(),
+                    cards[idx]["question"]
+                )
+            )
+
+    except Exception:
+        (folder / filename).unlink(missing_ok=True)
+        raise
+
+    flash("錄音已成功上載。")
+
+    return redirect("/practice", 303)
+
+
+@app.get("/audio/<int:rid>")
+def play_audio(rid):
+    u = require_user()
+
+    row = one(
+        "SELECT * FROM responses WHERE id=?",
+        (rid,)
+    )
+
+    if not row or not row["audio_file"]:
+        abort(404)
+
+    if row["uid"] != u["id"] and not is_admin(u):
+        abort(403)
+
+    return send_from_directory(
+        AUDIO_DIR / str(row["uid"]),
+        row["audio_file"],
+        conditional=True
+    )
+
+
+# ============================================================
+# SKIP AND FINISH
+# ============================================================
 
 @app.post("/skip")
 def skip():
-    uid = member()
-    run = db().execute("SELECT * FROM runs WHERE uid=?", (uid,)).fetchone()
-    if not run:
-        return redirect("/", 303)
-    cards = json.loads(run["cards"])
-    skipped = set(json.loads(run["skipped"] or "[]"))
-    idx = int(request.form.get("idx", "-1"))
-    if not 0 <= idx < len(cards):
-        abort(400, "題目索引不正確。")
-    skipped.add(idx)
-    start_of_skipped = sum(c["seconds"] for c in cards[:idx])
-    new_start = time.time() - start_of_skipped - cards[idx]["seconds"]
     with db():
-        db().execute("UPDATE runs SET skipped=?, start=? WHERE uid=?",
-                     (json.dumps(sorted(skipped)), new_start, uid))
+        db().execute("BEGIN IMMEDIATE")
+
+        u, run, cards, idx, end = active_run()
+
+        skipped = set(
+            json.loads(run["skipped"] or "[]")
+        )
+
+        skipped.add(idx)
+
+        # Never modify run.start.
+        # Saved responses remain associated with this interview.
+        new_offset = max(
+            float(run["time_offset"] or 0),
+            end - (time.time() - run["start"])
+        )
+
+        db().execute(
+            """
+            UPDATE runs
+            SET skipped=?,
+                time_offset=?,
+                finished=?
+            WHERE uid=? AND start=?
+            """,
+            (
+                encode(sorted(skipped)),
+                new_offset,
+                int(idx == len(cards) - 1),
+                u["id"],
+                run["start"]
+            )
+        )
+
     return redirect("/practice", 303)
 
 
 @app.post("/finish")
 def finish():
-    uid = member()
+    u, run = accessible_run()
+
+    if not run:
+        return redirect("/", 303)
+
+    if request.form.get("run_start") != str(run["start"]):
+        abort(400, "面試記錄已更新。")
+
     with db():
-        db().execute("UPDATE runs SET finished=1 WHERE uid=?", (uid,))
-    return redirect(url_for("practice"), 303)
-
-
-# ---------- Stripe webhook ----------
-
-@app.post("/stripe/webhook")
-def webhook():
-    try:
-        event = stripe.Webhook.construct_event(
-            request.get_data(), request.headers.get("Stripe-Signature", ""),
-            WEBHOOK_SECRET
+        db().execute(
+            """
+            UPDATE runs
+            SET finished=1
+            WHERE uid=? AND start=?
+            """,
+            (u["id"], run["start"])
         )
-    except (ValueError, stripe.SignatureVerificationError):
-        return "Invalid signature or payload", 400
 
-    if event["type"] != "checkout.session.completed" or event["livemode"] != LIVE:
-        return "", 200
-    s = event["data"]["object"]
-    if s["mode"] != "payment" or s["payment_status"] != "paid" or s["currency"] != "hkd":
-        return "", 200
+    return redirect("/practice", 303)
 
-    ref = s["client_reference_id"]
-    order = db().execute("SELECT * FROM orders WHERE ref=?", (ref,)).fetchone()
-    if not order:
-        return "", 200
-    if not order["checkout"]:
-        return "Order pending", 503
-    if order["checkout"] != s["id"] or order["amount"] != s["amount_total"]:
-        app.logger.error("Checkout mismatch for order %s", ref)
-        return "Order mismatch", 400
+
+# ============================================================
+# PAYMENT PAGE
+# ============================================================
+
+@app.get("/pay")
+def pay_page():
+    u = require_user()
+
+    if paid(u["id"]):
+        return redirect("/", 303)
+
+    proofs = all_rows(
+        """
+        SELECT * FROM payment_proofs
+        WHERE uid=?
+        ORDER BY created DESC
+        """,
+        (u["id"],)
+    )
+
+    return page("""
+    <h1>購買練習通行證</h1>
+
+    <article>
+        <h2>無限次模擬面試</h2>
+
+        <p class="price">
+            HK${{ price }}
+        </p>
+
+        <p>一次付款，無限次重新抽題。</p>
+
+        {% if stripe_enabled %}
+            {{ action('/buy','信用卡付款') }}
+        {% endif %}
+    </article>
+
+    <article>
+        <h2>轉數快 FPS</h2>
+
+        <p class="pre">{{ instructions }}</p>
+
+        {% if qr %}
+            <img src="/payment-qr"
+                 class="qr"
+                 alt="付款QR Code">
+        {% endif %}
+    </article>
+
+    <article>
+        <h2>上載付款證明</h2>
+
+        <form method="post"
+              action="/pay/proof"
+              enctype="multipart/form-data">
+
+            {{ token() }}
+
+            <label>
+                付款證明（PNG、JPG或PDF）
+                <input type="file"
+                    name="proof"
+                    accept="image/png,image/jpeg,application/pdf"
+                    required>
+            </label>
+
+            <label>
+                備註
+                <input name="note" maxlength="200">
+            </label>
+
+            <button>提交付款證明</button>
+        </form>
+    </article>
+
+    {% for p in proofs %}
+        <article>
+            <p>提交時間：{{ p.created|hktime }}</p>
+
+            <p>
+                狀態：
+                {% if p.status=='approved' %}
+                    已批准
+                {% elif p.status=='rejected' %}
+                    已拒絕
+                {% else %}
+                    等候審核
+                {% endif %}
+            </p>
+
+            <a href="/pay/proof/{{ p.id }}"
+               target="_blank">
+                查看付款證明
+            </a>
+        </article>
+    {% endfor %}
+
+    <a href="/">返回首頁</a>
+    """,
+        price=f"{PRICE / 100:.2f}",
+        stripe_enabled=STRIPE_ENABLED,
+        instructions=setting("payment_instructions"),
+        qr=setting("payment_qr"),
+        proofs=proofs
+    )
+
+
+@app.get("/payment-qr")
+def payment_qr():
+    filename = setting("payment_qr")
+
+    if not filename:
+        abort(404)
+
+    return send_from_directory(
+        QR_DIR,
+        filename
+    )
+
+
+@app.post("/pay/proof")
+def upload_proof():
+    u = require_user()
+
+    if paid(u["id"]):
+        return redirect("/", 303)
+
+    upload = request.files.get("proof")
+
+    folder = PROOF_DIR / str(u["id"])
+
+    filename, mime = save_upload(
+        upload,
+        folder,
+        {
+            "image/png": "png",
+            "image/jpeg": "jpg",
+            "application/pdf": "pdf"
+        }
+    )
+
+    note = request.form.get(
+        "note", ""
+    ).strip()[:200]
+
     with db():
-        db().execute("UPDATE orders SET paid=1 WHERE ref=? AND paid=0", (ref,))
-    return "", 200
+        db().execute(
+            """
+            INSERT INTO payment_proofs(
+                uid,filename,original_name,mime,
+                amount,note,status,created
+            )
+            VALUES (?,?,?,?,?,?,'pending',?)
+            """,
+            (
+                u["id"],
+                filename,
+                upload.filename[:200],
+                mime,
+                PRICE,
+                note,
+                time.time()
+            )
+        )
+
+    flash("付款證明已提交，請等候管理員審核。")
+
+    return redirect("/pay", 303)
 
 
-# ---------- Buy (Stripe checkout) ----------
+@app.get("/pay/proof/<int:pid>")
+def proof_view(pid):
+    u = require_user()
+
+    row = one(
+        "SELECT * FROM payment_proofs WHERE id=?",
+        (pid,)
+    )
+
+    if not row:
+        abort(404)
+
+    if row["uid"] != u["id"] and not is_admin(u):
+        abort(403)
+
+    return send_from_directory(
+        PROOF_DIR / str(row["uid"]),
+        row["filename"],
+        as_attachment=row["mime"] not in (
+            "image/jpeg",
+            "image/png"
+        )
+    )
+
+
+# ============================================================
+# STRIPE CHECKOUT
+# ============================================================
 
 @app.post("/buy")
 def buy():
-    u = user()
-    if not u:
-        abort(401)
+    u = require_user()
+
     if paid(u["id"]):
         return redirect("/", 303)
+
+    if not STRIPE_ENABLED:
+        abort(400, "信用卡付款暫未開通。")
+
     ref = secrets.token_hex(20)
+
     with db():
-        db().execute("INSERT INTO orders(ref,uid,amount) VALUES (?,?,?)",
-                     (ref, u["id"], PRICE))
+        db().execute(
+            """
+            INSERT INTO orders(ref,uid,amount)
+            VALUES (?,?,?)
+            """,
+            (ref, u["id"], PRICE)
+        )
+
     try:
         checkout = stripe.checkout.Session.create(
-            mode="payment", payment_method_types=["card"],
+            mode="payment",
+            payment_method_types=["card"],
             client_reference_id=ref,
-            line_items=[{"quantity": 1, "price_data": {
-                "currency": "hkd", "unit_amount": PRICE,
-                "product_data": {"name": "香港 IO 模擬面試練習通行證"}
-            }}],
-            success_url=BASE + "/?returned=1", cancel_url=BASE + "/",
-            idempotency_key=ref,
+            line_items=[
+                {
+                    "quantity": 1,
+                    "price_data": {
+                        "currency": "hkd",
+                        "unit_amount": PRICE,
+                        "product_data": {
+                            "name": "IO 模擬面試練習通行證"
+                        }
+                    }
+                }
+            ],
+            success_url=BASE + "/?returned=1",
+            cancel_url=BASE + "/pay",
+            idempotency_key=ref
         )
+
         with db():
-            db().execute("UPDATE orders SET checkout=? WHERE ref=?", (checkout.id, ref))
+            db().execute(
+                """
+                UPDATE orders
+                SET checkout=?
+                WHERE ref=?
+                """,
+                (checkout.id, ref)
+            )
+
         return redirect(checkout.url, 303)
-    except Exception as e:
-        app.logger.error("stripe checkout failed: %s", e)
+
+    except Exception:
+        app.logger.exception(
+            "Stripe checkout failed."
+        )
+
+        flash("信用卡付款暫時未能使用。")
+
         return redirect("/pay", 303)
 
 
-# ---------- Entry point ----------
+@app.post("/stripe/webhook")
+def webhook():
+    if not STRIPE_ENABLED:
+        return "", 503
+
+    try:
+        event = stripe.Webhook.construct_event(
+            request.get_data(),
+            request.headers.get("Stripe-Signature", ""),
+            WEBHOOK_SECRET
+        )
+
+    except (ValueError, stripe.SignatureVerificationError):
+        return "Invalid webhook", 400
+
+    if event["type"] != "checkout.session.completed":
+        return "", 200
+
+    if event["livemode"] != LIVE:
+        return "", 200
+
+    checkout = event["data"]["object"]
+
+    if (
+        checkout["mode"] != "payment"
+        or checkout["payment_status"] != "paid"
+        or checkout["currency"] != "hkd"
+    ):
+        return "", 200
+
+    order = one(
+        "SELECT * FROM orders WHERE ref=?",
+        (checkout["client_reference_id"],)
+    )
+
+    if not order:
+        return "", 200
+
+    if not order["checkout"]:
+        return "Pending", 503
+
+    if (
+        order["checkout"] != checkout["id"]
+        or order["amount"] != checkout["amount_total"]
+    ):
+        return "Mismatch", 400
+
+    with db():
+        db().execute(
+            """
+            UPDATE orders
+            SET paid=1
+            WHERE ref=? AND paid=0
+            """,
+            (order["ref"],)
+        )
+
+    return "", 200
+
+
+# ============================================================
+# ADMIN DASHBOARD
+# ============================================================
+
+@app.get("/admin")
+def admin():
+    require_admin()
+
+    rows = all_rows(
+        """
+        SELECT * FROM users ORDER BY id
+        """
+    )
+
+    users = []
+
+    for row in rows:
+        run = get_run(row["id"])
+
+        if paid(row["id"]):
+            status = "已付款"
+
+        elif trial_available(row["id"]):
+            status = "免費試用未使用"
+
+        elif run and run["is_trial"]:
+            status = (
+                "免費試用已完成"
+                if finished(run)
+                else "免費試用進行中"
+            )
+
+        else:
+            status = "免費試用已使用"
+
+        users.append({
+            "id": row["id"],
+            "name": row["name"],
+            "status": status
+        })
+
+    orders = all_rows(
+        """
+        SELECT * FROM orders
+        ORDER BY rowid DESC LIMIT 100
+        """
+    )
+
+    question_count = one(
+        "SELECT COUNT(*) AS n FROM questions"
+    )["n"]
+
+    pending_count = one(
+        """
+        SELECT COUNT(*) AS n
+        FROM payment_proofs
+        WHERE status='pending'
+        """
+    )["n"]
+
+    return page("""
+    <h1>管理員控制台</h1>
+
+    <div class="grid">
+        <div class="stat">
+            <strong>{{ users|length }}</strong>
+            註冊用戶
+        </div>
+
+        <div class="stat">
+            <strong>{{ question_count }}</strong>
+            題庫數量
+        </div>
+
+        <div class="stat">
+            <strong>{{ pending_count }}</strong>
+            待審核付款
+        </div>
+    </div>
+
+    <article>
+        <h2>管理功能</h2>
+
+        <p>
+            <a href="/admin/video" class="btn">
+                🎬 示範影片管理
+            </a>
+
+            <a href="/admin/questions" class="btn">
+                題目管理
+            </a>
+
+            <a href="/admin/responses" class="btn">
+                批改用戶答案
+            </a>
+
+            <a href="/admin/payments" class="btn">
+                付款審核
+            </a>
+
+            <a href="/admin/payment-instructions"
+               class="btn">
+                付款指示及QR Code
+            </a>
+        </p>
+    </article>
+
+    <article>
+        <h2>用戶管理</h2>
+
+        <div class="table-wrap">
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>用戶名稱</th>
+                <th>狀態</th>
+                <th>操作</th>
+            </tr>
+
+            {% for x in users %}
+
+            <tr>
+                <td>{{ x.id }}</td>
+                <td>{{ x.name }}</td>
+                <td>{{ x.status }}</td>
+
+                <td>
+                    {% for op,label in [
+                        ('grant','開通'),
+                        ('revoke','取消開通'),
+                        ('resettrial','重設免費試用'),
+                        ('resetrun','清除目前練習')
+                    ] %}
+
+                    <form method="post"
+                        action="/admin/user/{{ x.id }}/{{ op }}"
+                        class="inline"
+                        onsubmit="return confirm('確定執行此操作？')">
+
+                        {{ token() }}
+
+                        <button>{{ label }}</button>
+                    </form>
+
+                    {% endfor %}
+                </td>
+            </tr>
+
+            {% endfor %}
+        </table>
+        </div>
+    </article>
+
+    <article>
+        <h2>最近訂單</h2>
+
+        <div class="table-wrap">
+        <table>
+            <tr>
+                <th>訂單</th>
+                <th>UID</th>
+                <th>金額</th>
+                <th>狀態</th>
+            </tr>
+
+            {% for o in orders %}
+            <tr>
+                <td>{{ o.ref[:14] }}…</td>
+                <td>{{ o.uid }}</td>
+                <td>HK${{ '%.2f' % (o.amount/100) }}</td>
+                <td>
+                    {{ '已開通' if o.paid==1
+                       else ('已取消' if o.paid==-1 else '待付款') }}
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+        </div>
+    </article>
+
+    <a href="/">返回首頁</a>
+    """,
+        users=users,
+        orders=orders,
+        question_count=question_count,
+        pending_count=pending_count
+    )
+
+
+@app.post("/admin/user/<int:uid>/<op>")
+def admin_user_action(uid, op):
+    require_admin()
+
+    if not one(
+        "SELECT 1 FROM users WHERE id=?",
+        (uid,)
+    ):
+        abort(404)
+
+    with db():
+        db().execute("BEGIN IMMEDIATE")
+
+        if op == "grant":
+            if not paid(uid):
+                db().execute(
+                    """
+                    INSERT INTO orders(ref,uid,amount,paid)
+                    VALUES (?,?,?,1)
+                    """,
+                    (
+                        "admin-" + secrets.token_hex(12),
+                        uid,
+                        PRICE
+                    )
+                )
+
+        elif op == "revoke":
+            db().execute(
+                """
+                UPDATE orders SET paid=-1
+                WHERE uid=? AND paid=1
+                """,
+                (uid,)
+            )
+
+        elif op == "resettrial":
+            db().execute(
+                """
+                UPDATE users
+                SET trial_used=0
+                WHERE id=?
+                """,
+                (uid,)
+            )
+
+        elif op == "resetrun":
+            db().execute(
+                "DELETE FROM runs WHERE uid=?",
+                (uid,)
+            )
+
+        else:
+            abort(400, "操作不正確。")
+
+    flash("用戶資料已更新。")
+
+    return redirect("/admin", 303)
+
+
+# ============================================================
+# ADMIN PAYMENT MANAGEMENT
+# ============================================================
+
+@app.get("/admin/payment-instructions")
+def payment_instructions():
+    require_admin()
+
+    return page("""
+    <article>
+        <h1>付款指示管理</h1>
+
+        <a href="/admin">← 管理介面</a>
+
+        <form method="post"
+              action="/admin/payment-instructions"
+              enctype="multipart/form-data">
+
+            {{ token() }}
+
+            <label>
+                轉數快付款指示
+                <textarea name="instructions"
+                    rows="8">{{ instructions }}</textarea>
+            </label>
+
+            {% if qr %}
+                <img class="qr"
+                    src="/payment-qr"
+                    alt="QR Code">
+
+                <label>
+                    <input type="checkbox"
+                        name="remove_qr" value="1">
+                    移除目前QR Code
+                </label>
+            {% endif %}
+
+            <label>
+                上載新QR Code
+                <input type="file"
+                    name="qr"
+                    accept="image/png,image/jpeg">
+            </label>
+
+            <button>儲存付款指示</button>
+        </form>
+    </article>
+    """,
+        instructions=setting("payment_instructions"),
+        qr=setting("payment_qr")
+    )
+
+
+@app.post("/admin/payment-instructions")
+def payment_instructions_save():
+    require_admin()
+
+    file = request.files.get("qr")
+
+    new_name = None
+
+    if file and file.filename:
+        new_name, mime = save_upload(
+            file,
+            QR_DIR,
+            {
+                "image/png": "png",
+                "image/jpeg": "jpg"
+            }
+        )
+
+    with db():
+        save_setting(
+            "payment_instructions",
+            request.form.get(
+                "instructions", ""
+            )[:8000]
+        )
+
+        if request.form.get("remove_qr"):
+            save_setting("payment_qr", "")
+
+        if new_name:
+            save_setting("payment_qr", new_name)
+
+    flash("付款指示已儲存。")
+
+    return redirect(
+        "/admin/payment-instructions",
+        303
+    )
+
+
+@app.get("/admin/payments")
+def admin_payments():
+    require_admin()
+
+    rows = all_rows(
+        """
+        SELECT p.*,u.name AS uname
+        FROM payment_proofs p
+        JOIN users u ON p.uid=u.id
+        ORDER BY p.created DESC
+        LIMIT 300
+        """
+    )
+
+    return page("""
+    <h1>付款證明審核</h1>
+
+    <a href="/admin">← 管理介面</a>
+
+    {% for p in rows %}
+    <article>
+
+        <h2>{{ p.uname }}</h2>
+
+        <p>提交時間：{{ p.created|hktime }}</p>
+        <p>應付金額：HK${{ '%.2f' % (p.amount/100) }}</p>
+        <p>備註：{{ p.note }}</p>
+        <p>狀態：{{ p.status }}</p>
+
+        {% if p.mime in ['image/png','image/jpeg'] %}
+            <img src="/pay/proof/{{ p.id }}"
+                style="max-width:100%;max-height:500px">
+        {% else %}
+            <a href="/pay/proof/{{ p.id }}">
+                下載付款證明
+            </a>
+        {% endif %}
+
+        {% if p.status=='pending' %}
+            <p>
+                請核實實際收款後才批准。
+            </p>
+
+            {{ action(
+                '/admin/payments/' ~ p.id ~ '/approve',
+                '批准並開通'
+            ) }}
+
+            {{ action(
+                '/admin/payments/' ~ p.id ~ '/reject',
+                '拒絕'
+            ) }}
+        {% endif %}
+
+        <form method="post"
+            action="/admin/payments/{{ p.id }}/delete"
+            onsubmit="return confirm('確定刪除付款證明？')">
+
+            {{ token() }}
+
+            <button class="danger">刪除證明</button>
+        </form>
+    </article>
+
+    {% else %}
+        <article>目前沒有付款證明。</article>
+    {% endfor %}
+    """, rows=rows)
+
+
+@app.post("/admin/payments/<int:pid>/<op>")
+def review_payment(pid, op):
+    admin_user = require_admin()
+
+    with db():
+        db().execute("BEGIN IMMEDIATE")
+
+        row = one(
+            "SELECT * FROM payment_proofs WHERE id=?",
+            (pid,)
+        )
+
+        if not row:
+            abort(404)
+
+        if op == "delete":
+            db().execute(
+                "DELETE FROM payment_proofs WHERE id=?",
+                (pid,)
+            )
+
+        elif (
+            op in ("approve", "reject")
+            and row["status"] == "pending"
+        ):
+            status = (
+                "approved"
+                if op == "approve"
+                else "rejected"
+            )
+
+            db().execute(
+                """
+                UPDATE payment_proofs
+                SET status=?,reviewed_by=?,reviewed_at=?
+                WHERE id=?
+                """,
+                (
+                    status,
+                    admin_user["id"],
+                    time.time(),
+                    pid
+                )
+            )
+
+            if op == "approve" and not paid(row["uid"]):
+                db().execute(
+                    """
+                    INSERT INTO orders(ref,uid,amount,paid)
+                    VALUES (?,?,?,1)
+                    """,
+                    (
+                        "proof-" + secrets.token_hex(12),
+                        row["uid"],
+                        PRICE
+                    )
+                )
+
+        else:
+            abort(400, "付款記錄已處理或操作不正確。")
+
+    if op == "delete":
+        path = (
+            PROOF_DIR / str(row["uid"])
+            / Path(row["filename"]).name
+        )
+
+        path.unlink(missing_ok=True)
+
+    flash("付款記錄已更新。")
+
+    return redirect("/admin/payments", 303)
+
+
+# ============================================================
+# ADMIN QUESTION MANAGEMENT
+# ============================================================
+
+@app.get("/admin/questions")
+def admin_questions():
+    require_admin()
+
+    rows = all_rows(
+        "SELECT * FROM questions ORDER BY section,id"
+    )
+
+    return page("""
+    <h1>題目管理</h1>
+
+    <a href="/admin">← 返回管理介面</a>
+
+    <article>
+        <p>題庫總數：{{ rows|length }} 題</p>
+
+        <a class="btn" href="/admin/questions/new">
+            ＋ 新增題目
+        </a>
+    </article>
+
+    <article>
+        <h2>AI 自動生成題目</h2>
+
+        {% if ai_enabled %}
+
+        <form method="post"
+              action="/admin/questions/autogen">
+
+            {{ token() }}
+
+            <label>
+                題目分類
+                <select name="section">
+                    {% for key,label in sections.items() %}
+                        {% if key != 'news' %}
+                            <option value="{{ key }}">
+                                {{ label }}
+                            </option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+            </label>
+
+            <label>
+                數量
+                <input type="number" name="count"
+                    min="1" max="5" value="3">
+            </label>
+
+            <button>生成題目草稿</button>
+
+            <p>
+                <small>
+                    AI題目預設為停用，請核實內容後再啟用。
+                    時事題請手動加入已核實日期及來源。
+                </small>
+            </p>
+        </form>
+
+        {% else %}
+            <p>尚未設定 OPENAI_API_KEY。</p>
+        {% endif %}
+    </article>
+
+    {% for key,label in sections.items() %}
+
+    <article>
+        <h2>{{ label }}</h2>
+
+        <div class="table-wrap">
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>題目</th>
+                <th>狀態</th>
+                <th>動作</th>
+            </tr>
+
+            {% for q in rows if q.section==key %}
+            <tr>
+                <td>{{ q.id }}</td>
+                <td>{{ q.question }}</td>
+
+                <td>
+                    {{ '啟用' if q.enabled else '停用' }}
+                </td>
+
+                <td>
+                    <a href="/admin/questions/{{ q.id }}/edit">
+                        編輯
+                    </a>
+
+                    {{ action(
+                        '/admin/questions/' ~ q.id ~ '/toggle',
+                        '停用' if q.enabled else '啟用'
+                    ) }}
+
+                    <form method="post"
+                        action="/admin/questions/{{ q.id }}/delete"
+                        onsubmit="return confirm('確定刪除此題？')">
+
+                        {{ token() }}
+                        <button class="danger">刪除</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+        </div>
+    </article>
+    {% endfor %}
+    """,
+        rows=rows,
+        sections=SECTIONS,
+        ai_enabled=bool(OPENAI_API_KEY)
+    )
+
+
+@app.get("/admin/questions/new")
+@app.get("/admin/questions/<int:qid>/edit")
+def question_form(qid=None):
+    require_admin()
+
+    q = {
+        "id": 0,
+        "section": "intro",
+        "question": "",
+        "answer": "",
+        "follow": "",
+        "framework": "",
+        "published": "",
+        "source": "",
+        "enabled": 1
+    }
+
+    if qid is not None:
+        row = one(
+            "SELECT * FROM questions WHERE id=?",
+            (qid,)
+        )
+
+        if not row:
+            abort(404)
+
+        q = dict(row)
+
+        q["follow"] = "\n".join(
+            parse_follow(q["follow"])
+        )
+
+    return page("""
+    <article>
+        <h1>{{ '編輯題目' if q.id else '新增題目' }}</h1>
+
+        <a href="/admin/questions">← 題目管理</a>
+
+        <form method="post" action="/admin/questions/save">
+
+            {{ token() }}
+
+            <input type="hidden" name="id" value="{{ q.id }}">
+
+            <label>
+                分區
+                <select name="section">
+                    {% for key,label in sections.items() %}
+                    <option value="{{ key }}"
+                        {% if q.section==key %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <label>
+                題目
+                <textarea name="question"
+                    rows="3" required>{{ q.question }}</textarea>
+            </label>
+
+            <label>
+                參考答案
+                <textarea name="answer"
+                    rows="8" required>{{ q.answer }}</textarea>
+            </label>
+
+            <label>
+                追問（每行一條）
+                <textarea name="follow"
+                    rows="5">{{ q.follow }}</textarea>
+            </label>
+
+            <label>
+                思考框架
+                <textarea name="framework"
+                    rows="6">{{ q.framework }}</textarea>
+            </label>
+
+            <label>
+                新聞日期
+                <input type="date" name="published"
+                    value="{{ q.published }}">
+            </label>
+
+            <label>
+                來源
+                <input type="url" name="source"
+                    value="{{ q.source }}">
+            </label>
+
+            <label>
+                <input type="checkbox" name="enabled"
+                    value="1"
+                    {% if q.enabled %}checked{% endif %}>
+                啟用題目
+            </label>
+
+            <button>儲存題目</button>
+        </form>
+    </article>
+    """, q=q, sections=SECTIONS)
+
+
+@app.post("/admin/questions/save")
+def question_save():
+    require_admin()
+
+    qid = request.form.get("id", 0, type=int)
+
+    section = request.form.get("section", "")
+
+    question = request.form.get(
+        "question", ""
+    ).strip()
+
+    answer = request.form.get(
+        "answer", ""
+    ).strip()
+
+    framework = request.form.get(
+        "framework", ""
+    ).strip()
+
+    follow = parse_follow(
+        request.form.get("follow", "")
+    )
+
+    published = request.form.get(
+        "published", ""
+    ).strip()
+
+    source = request.form.get(
+        "source", ""
+    ).strip()
+
+    enabled = int(bool(request.form.get("enabled")))
+
+    if section not in SECTIONS:
+        abort(400, "分類不正確。")
+
+    if not question or not answer:
+        abort(400, "題目及答案不能留空。")
+
+    if source and not source.startswith("https://"):
+        abort(400, "來源必須使用HTTPS。")
+
+    if section == "news":
+        try:
+            pub_date = date.fromisoformat(published)
+        except ValueError:
+            abort(400, "請填寫有效新聞日期。")
+
+        if pub_date > datetime.now(HK).date():
+            abort(400, "新聞日期不能是未來日期。")
+
+        if not source:
+            abort(400, "時事題必須填寫來源。")
+
+    values = (
+        section,
+        question,
+        answer,
+        encode(follow),
+        framework,
+        published,
+        source,
+        enabled
+    )
+
+    with db():
+        if qid:
+            db().execute(
+                """
+                UPDATE questions
+                SET section=?,question=?,answer=?,
+                    follow=?,framework=?,published=?,
+                    source=?,enabled=?
+                WHERE id=?
+                """,
+                values + (qid,)
+            )
+
+        else:
+            db().execute(
+                """
+                INSERT INTO questions(
+                    section,question,answer,follow,
+                    framework,published,source,enabled
+                )
+                VALUES (?,?,?,?,?,?,?,?)
+                """,
+                values
+            )
+
+    flash("題目已成功儲存。")
+
+    return redirect("/admin/questions", 303)
+
+
+@app.post("/admin/questions/<int:qid>/<op>")
+def question_action(qid, op):
+    require_admin()
+
+    with db():
+        if op == "toggle":
+            db().execute(
+                """
+                UPDATE questions
+                SET enabled=1-enabled
+                WHERE id=?
+                """,
+                (qid,)
+            )
+
+        elif op == "delete":
+            db().execute(
+                "DELETE FROM questions WHERE id=?",
+                (qid,)
+            )
+
+        else:
+            abort(400)
+
+    return redirect("/admin/questions", 303)
+
+
+# ============================================================
+# AI QUESTION GENERATION
+# ============================================================
+
+@app.post("/admin/questions/autogen")
+def generate_questions():
+    require_admin()
+
+    if not OPENAI_API_KEY:
+        abort(400, "未設定AI功能。")
+
+    section = request.form.get("section", "")
+
+    count = request.form.get(
+        "count", 3, type=int
+    )
+
+    if section not in SECTIONS or section == "news":
+        abort(400, "請選擇有效分區。")
+
+    count = max(1, min(5, count))
+
+    existing = [
+        row["question"]
+        for row in all_rows(
+            """
+            SELECT question FROM questions
+            WHERE section=? LIMIT 60
+            """,
+            (section,)
+        )
+    ]
+
+    prompt = f"""
+Generate {count} original interview practice questions
+in Traditional Chinese using natural Hong Kong Cantonese.
+
+Section: {SECTIONS[section]}.
+
+Focus on communication, public service, judgement,
+teamwork, personal experience and professional conduct.
+
+Do not invent government statistics, current officials,
+laws, current events or official announcements.
+
+Return a JSON object with this structure:
+
+{{
+  "questions": [
+    {{
+      "question": "question",
+      "answer": "model answer",
+      "follow": ["follow up 1", "follow up 2"],
+      "framework": "thinking framework"
+    }}
+  ]
+}}
+
+Do not repeat these questions:
+{encode(existing)}
+"""
+
+    payload = {
+        "model": OPENAI_MODEL,
+        "messages": [
+            {
+                "role": "user",
+                "content": prompt
+            }
+        ],
+        "response_format": {
+            "type": "json_object"
+        }
+    }
+
+    api_request = urllib.request.Request(
+        "https://api.openai.com/v1/chat/completions",
+        data=encode(payload).encode("utf-8"),
+        headers={
+            "Authorization": "Bearer " + OPENAI_API_KEY,
+            "Content-Type": "application/json"
+        },
+        method="POST"
+    )
+
+    try:
+        with urllib.request.urlopen(
+            api_request,
+            timeout=25
+        ) as result:
+            response = json.loads(result.read())
+
+        content = response["choices"][0]["message"]["content"]
+
+        generated = json.loads(content)["questions"]
+
+        if not isinstance(generated, list):
+            raise ValueError("Invalid question list.")
+
+        saved = 0
+
+        with db():
+            for item in generated[:count]:
+                if not isinstance(item, dict):
+                    continue
+
+                question = str(
+                    item.get("question") or ""
+                ).strip()
+
+                answer = str(
+                    item.get("answer") or ""
+                ).strip()
+
+                if not question or not answer:
+                    continue
+
+                if one(
+                    """
+                    SELECT 1 FROM questions
+                    WHERE section=? AND question=?
+                    """,
+                    (section, question)
+                ):
+                    continue
+
+                db().execute(
+                    """
+                    INSERT INTO questions(
+                        section,question,answer,follow,
+                        framework,enabled
+                    )
+                    VALUES (?,?,?,?,?,0)
+                    """,
+                    (
+                        section,
+                        question,
+                        answer,
+                        encode(parse_follow(
+                            item.get("follow")
+                        )),
+                        str(item.get("framework") or "")
+                    )
+                )
+
+                saved += 1
+
+        flash(
+            f"已生成 {saved} 題草稿，請核實後啟用。"
+        )
+
+    except Exception:
+        app.logger.exception(
+            "AI question generation failed."
+        )
+
+        flash("AI生成失敗，請檢查模型設定及API服務。")
+
+    return redirect("/admin/questions", 303)
+
+
+# ============================================================
+# ADMIN GRADING
+# ============================================================
+
+@app.get("/admin/responses")
+def admin_responses():
+    require_admin()
+
+    rows = all_rows(
+        """
+        SELECT r.*,u.name AS uname
+        FROM responses r
+        JOIN users u ON u.id=r.uid
+        ORDER BY r.updated DESC
+        LIMIT 300
+        """
+    )
+
+    results = []
+
+    for row in rows:
+        item = dict(row)
+
+        if not item["question_text"]:
+            run = one(
+                """
+                SELECT cards FROM runs
+                WHERE uid=? AND start=?
+                """,
+                (row["uid"], row["run_start"])
+            )
+
+            if run:
+                try:
+                    cards = json.loads(run["cards"])
+
+                    item["question_text"] = (
+                        cards[row["card_idx"]]["question"]
+                    )
+
+                except (
+                    ValueError,
+                    IndexError,
+                    TypeError,
+                    KeyError
+                ):
+                    pass
+
+        results.append(item)
+
+    return page("""
+    <h1>批改用戶答案</h1>
+
+    <a href="/admin">← 返回管理介面</a>
+
+    {% for r in rows %}
+    <article>
+
+        <small>
+            {{ r.uname }} ·
+            {{ r.updated|hktime }} ·
+            第 {{ r.card_idx+1 }} 題
+        </small>
+
+        <h2>
+            {{ r.question_text or '舊題目記錄未能取得' }}
+        </h2>
+
+        {% if r.text %}
+            <p class="pre">{{ r.text }}</p>
+        {% endif %}
+
+        {% if r.audio_file %}
+            <audio controls src="/audio/{{ r.id }}"></audio>
+        {% endif %}
+
+        <form method="post"
+              action="/admin/responses/{{ r.id }}/score">
+
+            {{ token() }}
+
+            <label>
+                評分（0至100）
+                <input type="number" name="score"
+                    min="0" max="100"
+                    value="{{ r.score if r.score is not none else '' }}">
+            </label>
+
+            <label>
+                評語
+                <textarea name="comment"
+                    rows="5">{{ r.comment }}</textarea>
+            </label>
+
+            <button>儲存評分</button>
+        </form>
+
+        {{ action(
+            '/admin/responses/' ~ r.id ~ '/clear',
+            '清除評分'
+        ) }}
+
+        <form method="post"
+            action="/admin/responses/{{ r.id }}/delete"
+            onsubmit="return confirm('確定刪除此答案？')">
+
+            {{ token() }}
+
+            <button class="danger">刪除答案</button>
+        </form>
+    </article>
+
+    {% else %}
+        <article>目前沒有用戶答案。</article>
+    {% endfor %}
+    """, rows=results)
+
+
+@app.post("/admin/responses/<int:rid>/<op>")
+def grade_response(rid, op):
+    admin_user = require_admin()
+
+    row = one(
+        "SELECT * FROM responses WHERE id=?",
+        (rid,)
+    )
+
+    if not row:
+        abort(404)
+
+    with db():
+        if op == "score":
+            raw = request.form.get(
+                "score", ""
+            ).strip()
+
+            score = None
+
+            if raw:
+                try:
+                    score = int(raw)
+                except ValueError:
+                    abort(400, "分數格式不正確。")
+
+                if not 0 <= score <= 100:
+                    abort(400, "分數必須為0至100。")
+
+            comment = request.form.get(
+                "comment", ""
+            ).strip()[:4000]
+
+            db().execute(
+                """
+                UPDATE responses
+                SET score=?,comment=?,
+                    scored_by=?,scored_at=?
+                WHERE id=?
+                """,
+                (
+                    score,
+                    comment,
+                    admin_user["id"],
+                    time.time(),
+                    rid
+                )
+            )
+
+        elif op == "clear":
+            db().execute(
+                """
+                UPDATE responses
+                SET score=NULL,
+                    comment='',
+                    scored_by=NULL,
+                    scored_at=NULL
+                WHERE id=?
+                """,
+                (rid,)
+            )
+
+        elif op == "delete":
+            db().execute(
+                "DELETE FROM responses WHERE id=?",
+                (rid,)
+            )
+
+        else:
+            abort(400)
+
+    if op == "delete" and row["audio_file"]:
+        path = (
+            AUDIO_DIR
+            / str(row["uid"])
+            / Path(row["audio_file"]).name
+        )
+
+        path.unlink(missing_ok=True)
+
+    flash("答案記錄已更新。")
+
+    return redirect("/admin/responses", 303)
+
+
+# ============================================================
+# ERROR PAGES
+# ============================================================
+
+@app.errorhandler(400)
+@app.errorhandler(401)
+@app.errorhandler(403)
+@app.errorhandler(404)
+@app.errorhandler(409)
+@app.errorhandler(413)
+def error_page(error):
+    message = error.description
+
+    if error.code == 413:
+        message = (
+            "檔案太大。示範影片上限100MB，"
+            "其他上載檔案上限15MB。"
+        )
+
+    return page("""
+    <article>
+        <h1>未能完成操作</h1>
+
+        <p>{{ message }}</p>
+
+        <a class="btn" href="/">返回首頁</a>
+    </article>
+    """, message=message), error.code
+
+
+@app.errorhandler(500)
+def server_error(error):
+    return page("""
+    <article>
+        <h1>系統暫時未能完成操作</h1>
+
+        <p>
+            請稍後再試。
+            如問題持續，請聯絡管理員。
+        </p>
+
+        <a class="btn" href="/">返回首頁</a>
+    </article>
+    """), 500
+
+
+@app.get("/health")
+def health():
+    one("SELECT 1")
+
+    return {
+        "status": "ok",
+        "version": "3.0"
+    }
+
+
+# ============================================================
+# START APPLICATION
+# ============================================================
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", "5000"))
-    app.run(host="0.0.0.0", port=port, debug=False)
+
+    app.run(
+        host="0.0.0.0",
+        port=port,
+        debug=False
+    )
