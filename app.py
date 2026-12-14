@@ -1511,23 +1511,111 @@ def initialize_database():
                 (key, value)
             )
 
-        if not one("SELECT 1 FROM questions LIMIT 1"):
-            for section, q, a, follow, framework in STARTER_BANK:
+       # ====================================================
+        # IMPORT ORIGINAL FULL QUESTION BANK
+        # ====================================================
+
+        bank_import_key = "full_question_bank_import_v1"
+
+        imported = conn.execute(
+            """
+            SELECT value
+            FROM settings
+            WHERE key=?
+            """,
+            (bank_import_key,)
+        ).fetchone()
+
+        if not imported:
+
+            existing_questions = {
+                (
+                    row["section"],
+                    row["question"].strip()
+                )
+                for row in conn.execute(
+                    """
+                    SELECT section, question
+                    FROM questions
+                    """
+                ).fetchall()
+            }
+
+            added_count = 0
+
+            for c in BANK:
+
+                section = c.get("section", "").strip()
+                question = c.get("question", "").strip()
+                answer = c.get("answer", "").strip()
+
+                follow = parse_follow(
+                    c.get("follow", [])
+                )
+
+                framework = c.get("framework", "")
+                published = c.get("published", "")
+                source = c.get("source", "")
+
+                if section not in SECTIONS:
+                    continue
+
+                if not question or not answer:
+                    continue
+
+                question_key = (section, question)
+
+                if question_key in existing_questions:
+                    continue
+
                 conn.execute(
                     """
                     INSERT INTO questions(
-                        section,question,answer,follow,framework
+                        section,
+                        question,
+                        answer,
+                        follow,
+                        framework,
+                        published,
+                        source,
+                        enabled
                     )
-                    VALUES (?,?,?,?,?)
+                    VALUES (?,?,?,?,?,?,?,1)
                     """,
                     (
                         section,
-                        q,
-                        a,
+                        question,
+                        answer,
                         encode(follow),
-                        framework
+                        framework,
+                        published,
+                        source
                     )
                 )
+
+                existing_questions.add(question_key)
+
+                added_count += 1
+
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO settings(key,value)
+                VALUES (?,?)
+                """,
+                (
+                    bank_import_key,
+                    encode({
+                        "completed": datetime.now(HK).isoformat(),
+                        "questions_added": added_count
+                    })
+                )
+            )
+
+            print(
+                f"[QUESTION BANK] Successfully imported "
+                f"{added_count} questions.",
+                flush=True
+            )
 
         # Create an administrator on a new installation only
         # when an administrator password has been configured.
