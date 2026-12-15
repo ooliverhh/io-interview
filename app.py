@@ -3696,69 +3696,67 @@ def link_email():
 # ============================================================
 # LOGIN AND REGISTRATION
 # ============================================================
+# ============================================================
+# LOGIN WITH EMAIL OR USERNAME
+# ============================================================
 
 @app.post("/account")
 def account():
-    name = request.form.get(
+    identifier = request.form.get(
         "name", ""
-    ).strip().casefold()
+    ).strip()
 
-    pwd = request.form.get("pwd", "")
-    pwd2 = request.form.get("pwd2", "")
-    op = request.form.get("op", "")
+    password = request.form.get(
+        "pwd", ""
+    )
 
-    if not re.fullmatch(r"[\w.-]{3,40}", name):
-        abort(400, "用戶名稱須為3至40個字元。")
+    operation = request.form.get(
+        "op", ""
+    )
 
-    if not 8 <= len(pwd) <= 256:
-        abort(400, "密碼須為8至256個字元。")
+    if operation != "login":
+        abort(
+            400,
+            "請使用電郵驗證功能註冊新帳戶。"
+        )
 
-    if op == "register":
-        if name == ADMIN_USER:
-            abort(409, "此用戶名稱未能使用。")
+    if not identifier or not password:
+        abort(
+            400,
+            "請輸入電郵地址或用戶名稱及密碼。"
+        )
 
-        if pwd != pwd2:
-            abort(400, "兩次密碼不一致。")
+    if len(identifier) > 254 or len(password) > 256:
+        abort(400, "登入資料格式不正確。")
 
-        try:
-            with db():
-                result = db().execute(
-                    """
-                    INSERT INTO users(name,pwd,trial_used)
-                    VALUES (?,?,0)
-                    """,
-                    (
-                        name,
-                        generate_password_hash(pwd)
-                    )
-                )
+    if "@" in identifier:
+        email = normalize_email(identifier)
 
-                uid = result.lastrowid
+        row = find_email_user(email)
 
-        except sqlite3.IntegrityError:
-            abort(409, "此用戶名稱已被使用。")
+    else:
+        name = identifier.casefold()
 
-    elif op == "login":
         row = one(
-            "SELECT * FROM users WHERE name=?",
+            """
+            SELECT * FROM users
+            WHERE name=?
+            """,
             (name,)
         )
 
-        if not row or not check_password_hash(
-            row["pwd"], pwd
-        ):
-            abort(401, "用戶名稱或密碼不正確。")
+    if not row or not check_password_hash(
+        row["pwd"],
+        password
+    ):
+        abort(
+            401,
+            "電郵地址、用戶名稱或密碼不正確。"
+        )
 
-        uid = row["id"]
-
-    else:
-        abort(400, "操作不正確。")
-
-    session.clear()
-    session["uid"] = uid
+    login_user(row)
 
     return redirect("/", 303)
-
 
 @app.post("/logout")
 def logout():
