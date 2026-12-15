@@ -168,6 +168,9 @@ FILE_LIMIT = 15 * 1024 * 1024
 # ============================================================
 # GOOGLE GMAIL API CONFIGURATION
 # ============================================================
+# ============================================================
+# GOOGLE GMAIL API CONFIGURATION
+# ============================================================
 
 GOOGLE_CLIENT_ID = os.getenv(
     "GOOGLE_CLIENT_ID", ""
@@ -185,42 +188,122 @@ GMAIL_SENDER = os.getenv(
     "GMAIL_SENDER", ""
 ).strip()
 
+
+# ============================================================
+# GMAIL API SETTINGS
+# ============================================================
+
 GMAIL_SCOPES = [
     "https://www.googleapis.com/auth/gmail.send"
 ]
 
-EMAIL_ENABLED = all([
-    GOOGLE_CLIENT_ID,
-    GOOGLE_CLIENT_SECRET,
-    GOOGLE_REFRESH_TOKEN,
-    GMAIL_SENDER,
-])
+GMAIL_TOKEN_URI = (
+    "https://oauth2.googleapis.com/token"
+)
+
+GMAIL_SEND_ENDPOINT = (
+    "https://gmail.googleapis.com/"
+    "gmail/v1/users/me/messages/send"
+)
+
+GMAIL_TIMEOUT = 15
+
+
+# ============================================================
+# CONFIGURATION VALIDATION
+# ============================================================
+
+EMAIL_CONFIG = {
+    "GOOGLE_CLIENT_ID": GOOGLE_CLIENT_ID,
+    "GOOGLE_CLIENT_SECRET": GOOGLE_CLIENT_SECRET,
+    "GOOGLE_REFRESH_TOKEN": GOOGLE_REFRESH_TOKEN,
+    "GMAIL_SENDER": GMAIL_SENDER,
+}
+
+MISSING_EMAIL_CONFIG = [
+    name
+    for name, value in EMAIL_CONFIG.items()
+    if not value
+]
+
+EMAIL_ENABLED = not MISSING_EMAIL_CONFIG
 
 if EMAIL_ENABLED:
+
+    try:
+
+        validate_email(
+            GMAIL_SENDER,
+            check_deliverability=False,
+            allow_smtputf8=False
+        )
+
+    except EmailNotValidError:
+
+        EMAIL_ENABLED = False
+
+        print(
+            "[EMAIL ERROR] GMAIL_SENDER is not "
+            "a valid email address.",
+            flush=True
+        )
+
+
+# ============================================================
+# STARTUP DIAGNOSTICS
+# ============================================================
+
+if EMAIL_ENABLED:
+
     print(
         "[EMAIL] Gmail API configuration present.",
         flush=True
     )
-else:
+
     print(
-        "[EMAIL] Gmail API configuration incomplete.",
+        "[EMAIL] Automatic verification email enabled.",
         flush=True
     )
 
-# Verification code expires after 10 minutes
+    print(
+        "[EMAIL] Gmail authentication will be checked "
+        "when sending an email.",
+        flush=True
+    )
+
+else:
+
+    print(
+        "[EMAIL ERROR] Gmail service is disabled.",
+        flush=True
+    )
+
+    if MISSING_EMAIL_CONFIG:
+
+        print(
+            "[EMAIL ERROR] Missing variables: "
+            + ", ".join(MISSING_EMAIL_CONFIG),
+            flush=True
+        )
+
+
+# ============================================================
+# EMAIL VERIFICATION SETTINGS
+# ============================================================
+
+# Verification code expires after 10 minutes.
 EMAIL_CODE_EXPIRY = 600
 
-# Minimum interval between requests
+# Wait 60 seconds before another request.
 EMAIL_CODE_COOLDOWN = 60
 
-# Maximum incorrect attempts per verification code
+# Maximum incorrect verification attempts.
 EMAIL_MAX_ATTEMPTS = 5
 
-# Maximum requests per email address per hour
+# Maximum requests per email address per hour.
 EMAIL_HOURLY_LIMIT = 5
 
-# Maximum email requests across the application per hour
-# Adjust according to your email provider's allowance.
+# Maximum requests across the application per hour.
 EMAIL_GLOBAL_HOURLY_LIMIT = 100
 # ============================================================
 # INTERVIEW PLAN
