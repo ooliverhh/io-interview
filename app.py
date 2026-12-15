@@ -355,7 +355,43 @@ PAYMENT_EMAIL_EXECUTOR = ThreadPoolExecutor(
     thread_name_prefix="payment-email"
 )
 
+# ============================================================
+# SUPPORT EMAIL CONFIGURATION
+# ============================================================
 
+SUPPORT_EMAIL = (
+    os.getenv(
+        "SUPPORT_EMAIL",
+        "admin@dsinterviewroom.com"
+    ).strip()
+    or "admin@dsinterviewroom.com"
+)
+
+# Validate the support email.
+
+try:
+
+    SUPPORT_EMAIL = validate_email(
+        SUPPORT_EMAIL,
+        check_deliverability=False,
+        allow_smtputf8=False
+    ).normalized
+
+    print(
+        f"[SUPPORT EMAIL] Support contact: {SUPPORT_EMAIL}",
+        flush=True
+    )
+
+except EmailNotValidError:
+
+    print(
+        "[SUPPORT EMAIL ERROR] "
+        "Invalid support email address.",
+        flush=True
+    )
+
+    SUPPORT_EMAIL = "admin@dsinterviewroom.com"
+    
 # ============================================================
 # ADMIN EMAIL VALIDATION
 # ============================================================
