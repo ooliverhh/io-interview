@@ -2643,6 +2643,34 @@ def home():
 
     <article>
         <h2>歡迎你，{{ u.name }}</h2>
+        {% if not admin_access %}
+
+            {% if u.email_verified and u.email %}
+
+                <div class="notice">
+                    ✅ 電郵地址已驗證
+                    <br>
+                    <small>{{ u.email }}</small>
+                </div>
+
+            {% else %}
+
+                <div class="notice warning">
+                    <b>尚未綁定電郵地址</b>
+
+                    <p>
+                        綁定電郵後，你可以使用電郵登入，
+                        亦可以在忘記密碼時自行重設。
+                    </p>
+
+                    <a href="/link-email" class="btn">
+                        📧 立即綁定電郵
+                    </a>
+                </div>
+
+            {% endif %}
+
+        {% endif %}
 
         {% if unlocked %}
 
