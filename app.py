@@ -14,7 +14,18 @@ from email.message import EmailMessage
 from email.utils import formataddr
 
 from google.oauth2.credentials import Credentials
-from google.auth.transport.requests import AuthorizedSession
+
+from google.auth.transport.requests import (
+    AuthorizedSession,
+    Request as GoogleAuthRequest,
+)
+
+from google.auth.exceptions import (
+    RefreshError,
+    TransportError,
+)
+
+import requests
 import urllib.error
 import hashlib
 import hmac
