@@ -5092,7 +5092,32 @@ def home():
         </small>
     </article>
     {% endif %}
+{% if video %}
 
+    <article>
+
+        <h2>▶ {{ video_title }}</h2>
+
+        <!-- Existing video content -->
+
+        <small>
+            觀看示範影片不會扣除免費試用次數。
+        </small>
+
+    </article>
+
+    {% endif %}
+
+
+    <!-- ============================================== -->
+    <!-- INSERT THE NEW SELF-INTRODUCTION SECTION HERE -->
+    <!-- ============================================== -->
+
+
+    {% if not u %}
+
+    <article>
+        <h2>🎁 免費試用一次完整模擬面試</h2>
     {% if not u %}
 
     <article>
