@@ -6525,6 +6525,8 @@ def grade_response(rid, op):
 @app.errorhandler(404)
 @app.errorhandler(409)
 @app.errorhandler(413)
+@app.errorhandler(429)
+@app.errorhandler(503)
 def error_page(error):
     message = error.description
 
