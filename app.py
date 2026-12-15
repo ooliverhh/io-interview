@@ -9509,42 +9509,88 @@ def admin_payments():
     """, rows=rows)
 
 
+# ============================================================
+# ADMIN FPS PAYMENT REVIEW WITH AUTOMATIC EMAIL NOTIFICATION
+# ============================================================
+
 @app.post("/admin/payments/<int:pid>/<op>")
 def review_payment(pid, op):
+
     admin_user = require_admin()
 
+    new_order_ref = None
+
+    approved_amount = None
+
+    # ========================================================
+    # BEGIN DATABASE TRANSACTION
+    # ========================================================
+
     with db():
-        db().execute("BEGIN IMMEDIATE")
+
+        db().execute(
+            "BEGIN IMMEDIATE"
+        )
 
         row = one(
-            "SELECT * FROM payment_proofs WHERE id=?",
+            """
+            SELECT *
+            FROM payment_proofs
+            WHERE id=?
+            """,
             (pid,)
         )
 
         if not row:
+
             abort(404)
 
+        # ====================================================
+        # DELETE PAYMENT PROOF
+        # ====================================================
+
         if op == "delete":
+
             db().execute(
-                "DELETE FROM payment_proofs WHERE id=?",
+                """
+                DELETE FROM payment_proofs
+                WHERE id=?
+                """,
                 (pid,)
             )
 
+        # ====================================================
+        # APPROVE OR REJECT PAYMENT
+        # ====================================================
+
         elif (
+
             op in ("approve", "reject")
+
             and row["status"] == "pending"
+
         ):
+
             status = (
+
                 "approved"
+
                 if op == "approve"
+
                 else "rejected"
+
             )
 
             db().execute(
                 """
                 UPDATE payment_proofs
-                SET status=?,reviewed_by=?,reviewed_at=?
+
+                SET status=?,
+                    reviewed_by=?,
+                    reviewed_at=?
+
                 WHERE id=?
+                AND status='pending'
                 """,
                 (
                     status,
@@ -9554,34 +9600,135 @@ def review_payment(pid, op):
                 )
             )
 
-            if op == "approve" and not paid(row["uid"]):
+            # =================================================
+            # CREATE PAID ORDER AND ACTIVATE USER ACCOUNT
+            # =================================================
+
+            if (
+
+                op == "approve"
+
+                and not paid(row["uid"])
+
+            ):
+
+                new_order_ref = (
+                    "proof-" + secrets.token_hex(12)
+                )
+
+                approved_amount = (
+                    row["amount"]
+                    if row["amount"] > 0
+                    else PRICE
+                )
+
                 db().execute(
                     """
-                    INSERT INTO orders(ref,uid,amount,paid)
+                    INSERT INTO orders(
+                        ref,
+                        uid,
+                        amount,
+                        paid
+                    )
                     VALUES (?,?,?,1)
                     """,
                     (
-                        "proof-" + secrets.token_hex(12),
+                        new_order_ref,
                         row["uid"],
-                        PRICE
+                        approved_amount
                     )
                 )
 
         else:
-            abort(400, "付款記錄已處理或操作不正確。")
+
+            abort(
+                400,
+                "付款記錄已處理或操作不正確。"
+            )
+
+    # ========================================================
+    # DELETE PHYSICAL FILE AFTER DATABASE COMMIT
+    # ========================================================
 
     if op == "delete":
+
         path = (
-            PROOF_DIR / str(row["uid"])
+
+            PROOF_DIR
+
+            / str(row["uid"])
+
             / Path(row["filename"]).name
+
         )
 
-        path.unlink(missing_ok=True)
+        path.unlink(
+            missing_ok=True
+        )
 
-    flash("付款記錄已更新。")
+    # ========================================================
+    # AUTOMATIC ADMIN PAYMENT SUCCESS EMAIL
+    # ========================================================
 
-    return redirect("/admin/payments", 303)
+    if new_order_ref is not None:
 
+        notify_admin_payment(
+
+            uid=row["uid"],
+
+            amount=approved_amount,
+
+            payment_method="轉數快 FPS（管理員已核實）",
+
+            reference=new_order_ref,
+
+            notification_type="completed"
+
+        )
+
+        # ====================================================
+        # SERVER LOG
+        # ====================================================
+
+        print(
+            f"[FPS SUCCESS] Payment approved. "
+            f"UID={row['uid']} "
+            f"Amount=HK${approved_amount / 100:.2f}",
+            flush=True
+        )
+
+        # ====================================================
+        # ADMIN SUCCESS MESSAGE
+        # ====================================================
+
+        flash(
+            "✅ 付款已批准，"
+            "用戶已成功開通無限次練習通行證。"
+        )
+
+    elif op == "approve":
+
+        flash(
+            "付款證明已批准，"
+            "該用戶已有有效通行證。"
+        )
+
+    elif op == "reject":
+
+        flash(
+            "付款證明已拒絕。"
+        )
+
+    else:
+
+        flash(
+            "付款記錄已刪除。"
+        )
+
+    return redirect(
+        "/admin/payments",
+        303
+    )
 
 # ============================================================
 # ADMIN QUESTION MANAGEMENT
