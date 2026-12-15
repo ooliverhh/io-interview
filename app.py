@@ -2899,24 +2899,269 @@ def verification_hash(challenge_id, purpose, email, code):
     ).hexdigest()
 
 
-def send_verification_email(email, code, purpose):
+def create_email_challenge(email, purpose, link_uid=None):
+ # ============================================================
+# GMAIL API EMAIL SENDING SERVICE
+# ============================================================
+
+def send_gmail_message(
+    recipient,
+    subject,
+    text_content,
+    html_content
+):
     if not EMAIL_ENABLED:
         raise RuntimeError(
-            "Email service is not configured."
+            "Gmail API is not configured."
+        )
+
+    credentials = Credentials(
+        token=None,
+        refresh_token=GOOGLE_REFRESH_TOKEN,
+        token_uri="https://oauth2.googleapis.com/token",
+        client_id=GOOGLE_CLIENT_ID,
+        client_secret=GOOGLE_CLIENT_SECRET,
+        scopes=GMAIL_SCOPES
+    )
+
+    message = EmailMessage()
+
+    message["From"] = formataddr(
+        (
+            "IO 面試練習室",
+            GMAIL_SENDER
+        )
+    )
+
+    message["To"] = recipient
+    message["Subject"] = subject
+
+    message.set_content(text_content)
+
+    message.add_alternative(
+        html_content,
+        subtype="html"
+    )
+
+    encoded_message = base64.urlsafe_b64encode(
+        message.as_bytes()
+    ).decode("ascii")
+
+    endpoint = (
+        "https://gmail.googleapis.com/"
+        "gmail/v1/users/me/messages/send"
+    )
+
+    with AuthorizedSession(credentials) as client:
+
+        response = client.post(
+            endpoint,
+            json={
+                "raw": encoded_message
+            },
+            timeout=15
+        )
+
+        if not response.ok:
+            app.logger.error(
+                "Gmail API returned HTTP status %s",
+                response.status_code
+            )
+
+            raise RuntimeError(
+                "Gmail API rejected the email."
+            )
+
+        result = response.json()
+
+        if not result.get("id"):
+            raise RuntimeError(
+                "Gmail API did not confirm submission."
+            )
+
+    app.logger.info(
+        "Verification email accepted by Gmail."
+    )
+
+    return True
+
+
+# ============================================================
+# SEND SIX-DIGIT VERIFICATION CODE
+# ============================================================
+
+def send_verification_email(email, code, purpose):
+
+    if purpose not in EMAIL_PURPOSES:
+        raise ValueError(
+            "Invalid email purpose."
+        )
+
+    if not re.fullmatch(r"[0-9]{6}", code):
+        raise ValueError(
+            "Invalid verification code."
         )
 
     purpose_label = EMAIL_PURPOSES[purpose]
 
-    subject = f"【IO 面試練習室】{purpose_label}驗證碼"
+    subject = (
+        f"【IO 面試練習室】"
+        f"{purpose_label}驗證碼"
+    )
 
-    text = (
+    text_content = (
         "你好！\n\n"
+        "多謝使用 IO 面試練習室。\n\n"
         f"你正在進行：{purpose_label}\n\n"
         f"你的六位數驗證碼為：{code}\n\n"
-        "此驗證碼將於10分鐘後失效。\n"
+        "驗證碼有效時間為10分鐘。\n"
         "請勿向任何人提供此驗證碼。\n\n"
-        "如果你沒有提出此要求，請忽略此電郵。\n\n"
-        "IO 面試練習室"
+        "如果你沒有提出此要求，"
+        "請忽略此電郵。\n\n"
+        "IO 面試練習室\n"
+        "入境事務主任模擬面試平台"
+    )
+
+    html_content = f"""
+    <!doctype html>
+    <html lang="zh-HK">
+
+    <body style="
+        margin:0;
+        padding:24px;
+        background:#f2f7f5;
+        font-family:Arial,sans-serif;
+    ">
+
+    <div style="
+        max-width:560px;
+        margin:auto;
+        background:white;
+        border-radius:18px;
+        overflow:hidden;
+        border:1px solid #d5e4df;
+    ">
+
+        <div style="
+            background:#103f3b;
+            color:white;
+            padding:28px;
+            text-align:center;
+        ">
+
+            <h1 style="
+                margin:0;
+                font-size:25px;
+            ">
+                IO 面試練習室
+            </h1>
+
+            <p style="
+                margin:8px 0 0;
+                color:#d9eee9;
+            ">
+                入境事務主任模擬面試平台
+            </p>
+
+        </div>
+
+        <div style="
+            padding:28px;
+            color:#193f3b;
+            line-height:1.8;
+        ">
+
+            <h2>{purpose_label}</h2>
+
+            <p>你好！</p>
+
+            <p>
+                多謝使用 IO 面試練習室。
+            </p>
+
+            <p>
+                請返回網站並輸入以下六位數驗證碼：
+            </p>
+
+            <div style="
+                background:#e8f3ef;
+                color:#10665c;
+                border-radius:14px;
+                padding:25px 10px;
+                text-align:center;
+                font-size:34px;
+                font-weight:bold;
+                letter-spacing:7px;
+            ">
+                {code}
+            </div>
+
+            <p style="
+                text-align:center;
+                font-weight:bold;
+            ">
+                驗證碼將於10分鐘後失效
+            </p>
+
+            <div style="
+                padding:15px;
+                background:#fff5df;
+                border-radius:10px;
+                color:#755515;
+                font-size:14px;
+            ">
+
+                <b>安全提示</b>
+
+                <br>
+
+                請勿向任何人提供此驗證碼，
+                包括自稱平台職員的人士。
+
+                <br><br>
+
+                如果你沒有提出此要求，
+                請忽略此電郵。
+
+            </div>
+
+            <hr style="
+                margin:25px 0;
+                border:0;
+                border-top:1px solid #d5e4df;
+            ">
+
+            <p style="
+                color:#617873;
+                font-size:13px;
+                text-align:center;
+            ">
+
+                IO 面試練習室
+
+                <br>
+
+                此電郵由系統自動發送
+
+                <br>
+
+                本平台並非入境事務處官方教材
+
+            </p>
+
+        </div>
+
+    </div>
+
+    </body>
+    </html>
+    """
+
+    return send_gmail_message(
+        recipient=email,
+        subject=subject,
+        text_content=text_content,
+        html_content=html_content
     )
 
     html = f"""
