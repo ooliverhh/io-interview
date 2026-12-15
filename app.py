@@ -2403,18 +2403,59 @@ footer{
 <body>
 
 <nav>
-<div>
-<a href="/">IO 面試練習室</a>
+    <div class="nav-container">
 
-{% if viewer %}
-<span>
-{{ viewer.name }}
-{% if admin_access %}
- · <a href="/admin">管理介面</a>
-{% endif %}
-</span>
-{% endif %}
-</div>
+        <a href="/" class="nav-brand">
+            IO 面試練習室
+        </a>
+
+        {% if viewer %}
+
+            <div class="nav-actions">
+
+                <span class="nav-username">
+                    👤 {{ viewer.name }}
+                </span>
+
+                <a href="/" class="nav-link">
+                    首頁
+                </a>
+
+                {% if admin_access %}
+
+                    <a href="/admin" class="nav-link">
+                        ⚙️ 管理介面
+                    </a>
+
+                {% endif %}
+
+                <form method="post"
+                      action="/logout"
+                      class="nav-logout-form"
+                      onsubmit="return confirm('確定要登出嗎？')">
+
+                    <input type="hidden"
+                           name="csrf"
+                           value="{{ csrf }}">
+
+                    <button type="submit"
+                            class="nav-logout-button">
+                        登出
+                    </button>
+
+                </form>
+
+            </div>
+
+        {% else %}
+
+            <a href="/" class="nav-link">
+                登入 / 免費註冊
+            </a>
+
+        {% endif %}
+
+    </div>
 </nav>
 
 <main>
