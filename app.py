@@ -580,10 +580,20 @@ def db():
 
         g.db.row_factory = sqlite3.Row
 
-        g.db.execute("PRAGMA foreign_keys=ON")
-        g.db.execute("PRAGMA busy_timeout=30000")
-return g.db
+        g.db.execute(
+            "PRAGMA foreign_keys=ON"
+        )
 
+        g.db.execute(
+            "PRAGMA busy_timeout=30000"
+        )
+
+    return g.db
+
+
+# ============================================================
+# CLOSE DATABASE CONNECTION
+# ============================================================
 
 @app.teardown_appcontext
 def close_db(error=None):
@@ -593,22 +603,48 @@ def close_db(error=None):
         connection.close()
 
 
-def one(sql, args=()):
-    return db().execute(sql, args).fetchone()
+# ============================================================
+# FETCH ONE DATABASE RECORD
+# ============================================================
 
+def one(sql, args=()):
+    return db().execute(
+        sql,
+        args
+    ).fetchone()
+
+
+# ============================================================
+# FETCH MULTIPLE DATABASE RECORDS
+# ============================================================
 
 def all_rows(sql, args=()):
-    return db().execute(sql, args).fetchall()
+    return db().execute(
+        sql,
+        args
+    ).fetchall()
 
+
+# ============================================================
+# GET WEBSITE SETTINGS
+# ============================================================
 
 def setting(key, default=""):
     row = one(
-        "SELECT value FROM settings WHERE key=?",
+        """
+        SELECT value
+        FROM settings
+        WHERE key=?
+        """,
         (key,)
     )
 
     return row["value"] if row else default
 
+
+# ============================================================
+# SAVE WEBSITE SETTINGS
+# ============================================================
 
 def save_setting(key, value):
     db().execute(
@@ -622,12 +658,20 @@ def save_setting(key, value):
     )
 
 
+# ============================================================
+# JSON ENCODING
+# ============================================================
+
 def encode(value):
     return json.dumps(
         value,
         ensure_ascii=False
     )
 
+
+# ============================================================
+# PARSE FOLLOW-UP QUESTIONS
+# ============================================================
 
 def parse_follow(raw):
     if isinstance(raw, list):
@@ -658,6 +702,30 @@ def parse_follow(raw):
         for line in str(raw).splitlines()
         if line.strip()
     ]
+
+
+# ============================================================
+# QUESTION BANK
+# ============================================================
+
+def card(
+    section,
+    question,
+    answer,
+    follow=None,
+    published="",
+    source="",
+    framework=""
+):
+    return dict(
+        section=section,
+        question=question,
+        answer=answer,
+        follow=list(follow or []),
+        published=published,
+        source=source,
+        framework=framework
+    )
 
 # ---------- Question bank ----------
 
