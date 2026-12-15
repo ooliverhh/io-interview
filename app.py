@@ -2670,12 +2670,14 @@ def home():
             </small>
         </p>
 
-        <small>
+       <small>
             電郵地址將用於帳戶驗證、登入及密碼重設，
             並透過第三方電郵服務發送驗證郵件。
         </small>
 
     </article>
+
+    {% else %}
 
     <article>
         <h2>歡迎你，{{ u.name }}</h2>
