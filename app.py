@@ -18,7 +18,9 @@ import base64
 import hashlib
 import hmac
 import requests
+from html import escape
 
+from concurrent.futures import ThreadPoolExecutor
 from email.message import EmailMessage
 from email.utils import formataddr
 from email.policy import SMTP
@@ -310,7 +312,86 @@ GMAIL_TIMEOUT = 15
 
 GMAIL_DISPLAY_NAME = "IO 面試練習室"
 
+# ============================================================
+# ADMIN PAYMENT EMAIL CONFIGURATION
+# ============================================================
 
+ADMIN_EMAIL = (
+    os.getenv(
+        "ADMIN_EMAIL",
+        ""
+    ).strip()
+    or GMAIL_SENDER
+)
+
+# Enable or disable payment notification emails.
+
+PAYMENT_EMAIL_ENABLED = os.getenv(
+    "PAYMENT_EMAIL_ENABLED",
+    "true"
+).strip().lower() in (
+    "true",
+    "1",
+    "yes",
+    "on"
+)
+
+# Notify administrator when FPS proof is uploaded.
+
+FPS_UPLOAD_EMAIL_ENABLED = os.getenv(
+    "FPS_UPLOAD_EMAIL_ENABLED",
+    "true"
+).strip().lower() in (
+    "true",
+    "1",
+    "yes",
+    "on"
+)
+
+# Background email processing.
+
+PAYMENT_EMAIL_EXECUTOR = ThreadPoolExecutor(
+    max_workers=2,
+    thread_name_prefix="payment-email"
+)
+
+
+# ============================================================
+# ADMIN EMAIL VALIDATION
+# ============================================================
+
+if ADMIN_EMAIL:
+
+    try:
+
+        ADMIN_EMAIL = validate_email(
+            ADMIN_EMAIL,
+            check_deliverability=False,
+            allow_smtputf8=False
+        ).normalized
+
+        print(
+            "[PAYMENT EMAIL] Admin email configured.",
+            flush=True
+        )
+
+    except EmailNotValidError:
+
+        print(
+            "[PAYMENT EMAIL ERROR] "
+            "Invalid administrator email address.",
+            flush=True
+        )
+
+        ADMIN_EMAIL = ""
+
+else:
+
+    print(
+        "[PAYMENT EMAIL ERROR] "
+        "Administrator email not configured.",
+        flush=True
+    )
 # ============================================================
 # GMAIL CONFIGURATION VALIDATION
 # ============================================================
