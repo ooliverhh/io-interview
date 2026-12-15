@@ -8,6 +8,14 @@ import secrets
 import sqlite3
 import time
 import urllib.request
+import urllib.error
+import hashlib
+import hmac
+
+from email_validator import (
+    validate_email,
+    EmailNotValidError,
+)
 
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
