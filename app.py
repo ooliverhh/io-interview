@@ -8827,7 +8827,6 @@ def upload_proof():
 
     return redirect("/pay", 303)
 
-
 @app.get("/pay/proof/<int:pid>")
 def proof_view(pid):
     u = require_user()
