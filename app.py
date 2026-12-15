@@ -2899,7 +2899,7 @@ def verification_hash(challenge_id, purpose, email, code):
     ).hexdigest()
 
 
-def create_email_challenge(email, purpose, link_uid=None):
+ 
 # ============================================================
 # GMAIL API EMAIL SENDING SERVICE
 # ============================================================
