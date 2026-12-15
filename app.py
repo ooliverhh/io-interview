@@ -4854,15 +4854,133 @@ footer{
 """
 
 FOOTER = """
-<footer>
-IO 面試練習室 · 獨立備試工具<br>
-並非香港入境事務處官方教材
+<footer style="
+    margin-top:40px;
+    padding:28px 16px;
+    border-top:1px solid #d5e4df;
+    text-align:center;
+    line-height:1.9;
+">
+
+    <div style="
+        font-size:19px;
+        font-weight:bold;
+        color:#10665c;
+        margin-bottom:12px;
+    ">
+        IO 面試練習室
+    </div>
+
+    <div style="
+        background:#e8f3ef;
+        border:1px solid #d5e4df;
+        border-radius:14px;
+        padding:20px;
+        margin:15px auto;
+        max-width:520px;
+    ">
+
+        <div style="
+            font-size:17px;
+            font-weight:bold;
+            color:#103f3b;
+            margin-bottom:8px;
+        ">
+            📧 客戶支援及查詢
+        </div>
+
+        <p style="
+            font-size:14px;
+            color:#506b67;
+            margin:8px 0 12px;
+        ">
+            如有任何帳戶、付款或使用上的問題，
+            歡迎透過電郵聯絡我們。
+        </p>
+
+        <a href="mailto:admin@dsinterviewroom.com?subject=IO面試練習室查詢"
+           style="
+               display:inline-block;
+               background:#10665c;
+               color:white;
+               padding:12px 20px;
+               border-radius:9px;
+               text-decoration:none;
+               font-size:16px;
+               font-weight:bold;
+               overflow-wrap:anywhere;
+               max-width:100%;
+           ">
+
+            ✉️ admin@dsinterviewroom.com
+
+        </a>
+
+        <p style="
+            font-size:13px;
+            color:#617873;
+            margin:14px 0 0;
+        ">
+            查詢時請提供你的用戶名稱，
+            以便我們盡快跟進。
+        </p>
+
+        <hr style="
+            border:0;
+            border-top:1px solid #c9dfd7;
+            margin:16px 0;
+        ">
+
+        <div style="
+            font-size:14px;
+            color:#80570c;
+        ">
+
+            🕐 轉數快（FPS）付款審核
+
+            <br>
+
+            審核及開通程序可能需時最多
+            <strong>24小時（1日）</strong>。
+
+            <br>
+
+            如超過24小時仍未獲開通，
+            請透過以上電郵聯絡我們。
+
+        </div>
+
+    </div>
+
+    <div style="
+        font-size:13px;
+        color:#617873;
+        margin-top:20px;
+    ">
+
+        © 2026 IO 面試練習室
+
+        <br>
+
+        All Rights Reserved.
+
+        <br><br>
+
+        本平台為獨立備試工具，
+
+        <br>
+
+        並非香港入境事務處官方教材，
+        亦與香港入境事務處沒有任何隸屬關係。
+
+    </div>
+
 </footer>
+
 </main>
 </body>
 </html>
 """
-
 
 def page(template, **values):
     csrf = session.setdefault(
