@@ -1676,7 +1676,122 @@ def initialize_database():
                 )
             )
 
+# ============================================================
+# EMAIL DATABASE UPGRADE
+# ============================================================
 
+def initialize_email_database():
+    conn = db()
+
+    with conn:
+        conn.execute("BEGIN IMMEDIATE")
+
+        columns = {
+            row["name"]
+            for row in conn.execute(
+                "PRAGMA table_info(users)"
+            ).fetchall()
+        }
+
+        # Existing users initially have no linked email.
+        if "email" not in columns:
+            conn.execute(
+                """
+                ALTER TABLE users
+                ADD COLUMN email TEXT
+                """
+            )
+
+        if "email_verified" not in columns:
+            conn.execute(
+                """
+                ALTER TABLE users
+                ADD COLUMN email_verified
+                INTEGER NOT NULL DEFAULT 0
+                """
+            )
+
+        if "auth_version" not in columns:
+            conn.execute(
+                """
+                ALTER TABLE users
+                ADD COLUMN auth_version
+                INTEGER NOT NULL DEFAULT 0
+                """
+            )
+
+        conn.execute(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS
+            unique_registered_email
+            ON users(email COLLATE NOCASE)
+            WHERE email IS NOT NULL AND email != ''
+            """
+        )
+
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS email_codes (
+                id TEXT PRIMARY KEY,
+                email TEXT NOT NULL,
+                purpose TEXT NOT NULL,
+                uid INTEGER REFERENCES users(id),
+                code_hash TEXT NOT NULL,
+                created REAL NOT NULL,
+                expires REAL NOT NULL,
+                attempts INTEGER NOT NULL DEFAULT 0,
+                used INTEGER NOT NULL DEFAULT 0
+            )
+            """
+        )
+
+        conn.execute(
+            """
+            CREATE INDEX IF NOT EXISTS
+            email_codes_lookup
+            ON email_codes(email, purpose, created)
+            """
+        )
+
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS email_requests (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                email TEXT NOT NULL,
+                created REAL NOT NULL
+            )
+            """
+        )
+
+        conn.execute(
+            """
+            CREATE INDEX IF NOT EXISTS
+            email_requests_lookup
+            ON email_requests(email, created)
+            """
+        )
+
+        # Delete old verification records.
+        conn.execute(
+            """
+            DELETE FROM email_codes
+            WHERE expires < ?
+            """,
+            (time.time() - 86400,)
+        )
+
+        conn.execute(
+            """
+            DELETE FROM email_requests
+            WHERE created < ?
+            """,
+            (time.time() - 86400,)
+        )
+
+    print(
+        "[EMAIL] Email database initialized.",
+        flush=True
+    )
 def repair_trials_once():
     """
     OPTION B:
