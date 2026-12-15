@@ -8814,52 +8814,185 @@ def payment_qr():
     )
 
 
+# ============================================================
+# FPS PAYMENT PROOF UPLOAD WITH AUTOMATIC ADMIN EMAIL
+# ============================================================
+
 @app.post("/pay/proof")
 def upload_proof():
+
     u = require_user()
 
     if paid(u["id"]):
+
         return redirect("/", 303)
+
+    # ========================================================
+    # CHECK EXISTING PENDING PAYMENT
+    # ========================================================
+
+    existing_proof = one(
+        """
+        SELECT id
+        FROM payment_proofs
+
+        WHERE uid=?
+        AND status='pending'
+
+        LIMIT 1
+        """,
+        (u["id"],)
+    )
+
+    if existing_proof:
+
+        flash(
+            "你已有付款證明正在等候審核，"
+            "請勿重複提交。"
+        )
+
+        return redirect("/pay", 303)
+
+    # ========================================================
+    # SAVE UPLOADED FILE
+    # ========================================================
 
     upload = request.files.get("proof")
 
     folder = PROOF_DIR / str(u["id"])
 
     filename, mime = save_upload(
+
         upload,
+
         folder,
+
         {
             "image/png": "png",
             "image/jpeg": "jpg",
             "application/pdf": "pdf"
         }
+
     )
 
     note = request.form.get(
-        "note", ""
+        "note",
+        ""
     ).strip()[:200]
 
-    with db():
-        db().execute(
-            """
-            INSERT INTO payment_proofs(
-                uid,filename,original_name,mime,
-                amount,note,status,created
+    proof_id = None
+
+    # ========================================================
+    # SAVE PAYMENT PROOF TO DATABASE
+    # ========================================================
+
+    try:
+
+        with db():
+
+            db().execute(
+                "BEGIN IMMEDIATE"
             )
-            VALUES (?,?,?,?,?,?,'pending',?)
-            """,
-            (
-                u["id"],
-                filename,
-                upload.filename[:200],
-                mime,
-                PRICE,
-                note,
-                time.time()
+
+            pending = one(
+                """
+                SELECT id
+                FROM payment_proofs
+
+                WHERE uid=?
+                AND status='pending'
+
+                LIMIT 1
+                """,
+                (u["id"],)
             )
+
+            if not pending and not paid(u["id"]):
+
+                result = db().execute(
+                    """
+                    INSERT INTO payment_proofs(
+                        uid,
+                        filename,
+                        original_name,
+                        mime,
+                        amount,
+                        note,
+                        status,
+                        created
+                    )
+                    VALUES (?,?,?,?,?,?,'pending',?)
+                    """,
+                    (
+                        u["id"],
+                        filename,
+                        upload.filename[:200],
+                        mime,
+                        PRICE,
+                        note,
+                        time.time()
+                    )
+                )
+
+                proof_id = result.lastrowid
+
+    except Exception:
+
+        (folder / filename).unlink(
+            missing_ok=True
         )
 
-    flash("付款證明已提交，請等候管理員審核。")
+        raise
+
+    if proof_id is None:
+
+        (folder / filename).unlink(
+            missing_ok=True
+        )
+
+        flash(
+            "付款記錄已更新，請勿重複提交。"
+        )
+
+        return redirect("/pay", 303)
+
+    # ========================================================
+    # ADMIN EMAIL NOTIFICATION
+    # ========================================================
+
+    print(
+        f"[FPS PAYMENT] New proof received. "
+        f"UID={u['id']} ProofID={proof_id}",
+        flush=True
+    )
+
+    queued = notify_admin_payment(
+
+        uid=u["id"],
+
+        amount=PRICE,
+
+        payment_method="轉數快 FPS",
+
+        reference=f"FPS-{proof_id}",
+
+        notification_type="pending"
+
+    )
+
+    print(
+        f"[FPS EMAIL] Queued={queued}",
+        flush=True
+    )
+
+    # ========================================================
+    # CUSTOMER MESSAGE
+    # ========================================================
+
+    flash(
+        "✅ 付款證明已成功提交，"
+        "請等候管理員審核。"
+    )
 
     return redirect("/pay", 303)
 
