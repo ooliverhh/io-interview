@@ -5762,7 +5762,35 @@ def admin():
             待審核付款
         </div>
     </div>
+<article>
 
+        <h2>📧 電郵服務管理</h2>
+
+        <p>
+            電郵服務供應商：Google Gmail API
+        </p>
+
+        <div class="notice">
+            支援新用戶註冊驗證、
+            電郵地址綁定及忘記密碼功能。
+        </div>
+
+        <form method="post"
+              action="/admin/test-email">
+
+            {{ token() }}
+
+            <button type="submit">
+                📧 發送測試電郵
+            </button>
+
+        </form>
+
+        <small>
+            測試電郵將發送至你的管理員寄件信箱。
+        </small>
+
+    </article>
     <article>
         <h2>管理功能</h2>
 
