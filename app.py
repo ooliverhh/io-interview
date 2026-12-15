@@ -143,6 +143,38 @@ app.config.update(
 
 VIDEO_LIMIT = 100 * 1024 * 1024
 FILE_LIMIT = 15 * 1024 * 1024
+
+# ============================================================
+# EMAIL VERIFICATION CONFIGURATION
+# ============================================================
+
+RESEND_API_KEY = os.getenv(
+    "RESEND_API_KEY", ""
+).strip()
+
+EMAIL_FROM = os.getenv(
+    "EMAIL_FROM", ""
+).strip()
+
+EMAIL_ENABLED = bool(
+    RESEND_API_KEY and EMAIL_FROM
+)
+
+# Verification code expires after 10 minutes
+EMAIL_CODE_EXPIRY = 600
+
+# Minimum interval between requests
+EMAIL_CODE_COOLDOWN = 60
+
+# Maximum incorrect attempts per verification code
+EMAIL_MAX_ATTEMPTS = 5
+
+# Maximum requests per email address per hour
+EMAIL_HOURLY_LIMIT = 5
+
+# Maximum email requests across the application per hour
+# Adjust according to your email provider's allowance.
+EMAIL_GLOBAL_HOURLY_LIMIT = 100
 # ============================================================
 # INTERVIEW PLAN
 # ============================================================
