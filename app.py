@@ -8741,37 +8741,61 @@ def email_verify():
 
             {% endif %}
 
-            {% if purpose in ['register','reset'] %}
+      {% if purpose in ['register','reset'] %}
 
                 <label>
+
                     {{ '設定密碼' if purpose=='register'
                        else '新密碼' }}
 
                     <input type="password"
                         name="pwd"
-                        minlength="12"
+                        minlength="8"
                         maxlength="256"
                         autocomplete="new-password"
+                        placeholder="請輸入至少8個字元的密碼"
                         required>
+
                 </label>
 
                 <label>
+
                     確認密碼
 
                     <input type="password"
                         name="pwd2"
-                        minlength="12"
+                        minlength="8"
                         maxlength="256"
                         autocomplete="new-password"
+                        placeholder="請再次輸入密碼"
                         required>
+
                 </label>
 
-                <small>
-                    密碼至少12個字元。
-                </small>
+                <div class="notice"
+                     style="
+                         font-size:14px;
+                         padding:12px 15px;
+                         margin:12px 0;
+                     ">
+
+                    🔒 <strong>密碼要求</strong>
+
+                    <br>
+
+                    • 密碼至少需要8個字元。
+
+                    <br>
+
+                    • 建議使用英文字母、數字及特殊符號組合。
+
+                    <br>
+
+                    • 兩次輸入的密碼必須一致。
+
+                </div>
 
             {% endif %}
-
             <p>
                 <button type="submit">
                     {% if purpose=='register' %}
