@@ -210,6 +210,220 @@ if LIVE and not BASE.startswith("https://"):
         "Live Stripe payments require HTTPS BASE_URL."
     )
 
+# ============================================================
+# PRIVACY POLICY
+# ============================================================
+
+@app.route("/privacy")
+def privacy():
+
+    return render_template_string(
+        PRIVACY_TEMPLATE,
+        support_email=get_support_email(),
+        support_hours=setting("support_hours"),
+        support_response_time=setting(
+            "support_response_time"
+        ),
+        updated=setting(
+            "privacy_updated",
+            "2026-01-01"
+        ),
+    )
+    # ============================================================
+# PRIVACY POLICY TEMPLATE
+# ============================================================
+
+PRIVACY_TEMPLATE = """
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>私隱政策 · IO 面試練習室</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                 "PingFang HK", "Microsoft JhengHei", sans-serif;
+    line-height: 1.7;
+    color: #1f2937;
+    background: #f8fafc;
+    margin: 0;
+    padding: 0;
+  }
+  .wrap {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+  .card {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 32px 28px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.06);
+  }
+  h1 {
+    font-size: 1.75rem;
+    margin: 0 0 8px;
+    color: #0f172a;
+  }
+  .updated {
+    color: #64748b;
+    font-size: .9rem;
+    margin-bottom: 28px;
+  }
+  h2 {
+    font-size: 1.15rem;
+    margin: 32px 0 10px;
+    color: #0f172a;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 6px;
+  }
+  p, li { margin: 8px 0; }
+  ul { padding-left: 22px; }
+  a { color: #2563eb; }
+  .contact-box {
+    background: #f1f5f9;
+    border-left: 4px solid #2563eb;
+    padding: 16px 18px;
+    border-radius: 6px;
+    margin-top: 12px;
+  }
+  .contact-box p { margin: 4px 0; }
+  .back {
+    display: inline-block;
+    margin-top: 32px;
+    color: #2563eb;
+    text-decoration: none;
+  }
+  .back:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+
+    <h1>私隱政策</h1>
+    <p class="updated">最後更新：{{ updated }}</p>
+
+    <p>
+      本私隱政策說明「IO 面試練習室」（下稱「本網站」）
+      如何收集、使用、儲存及保護你的個人資料。
+      使用本網站即表示你同意本政策所述做法。
+    </p>
+
+    <h2>1. 我們收集的資料</h2>
+    <ul>
+      <li><strong>帳戶資料：</strong>姓名、電郵地址、密碼（以雜湊形式儲存）。</li>
+      <li><strong>使用資料：</strong>練習紀錄、作答文字、錄音檔案、評分及評語。</li>
+      <li><strong>付款資料：</strong>付款證明檔案、金額、備註（如你使用轉數快或 Stripe）。</li>
+      <li><strong>技術資料：</strong>IP 地址、瀏覽器類型、存取時間（用於安全及防止濫用）。</li>
+    </ul>
+
+    <h2>2. 我們如何使用你的資料</h2>
+    <ul>
+      <li>提供及改善本網站的面試練習服務。</li>
+      <li>處理付款、核對付款證明及開通使用權限。</li>
+      <li>發送帳戶驗證碼、密碼重設連結及付款通知。</li>
+      <li>回覆你的查詢及支援請求。</li>
+      <li>偵測及防止欺詐、濫用或安全事件。</li>
+    </ul>
+
+    <h2>3. 資料儲存及安全</h2>
+    <ul>
+      <li>資料儲存於本網站伺服器上的 SQLite 資料庫。</li>
+      <li>密碼以 werkzeug 雜湊儲存，我們無法讀取你的明文密碼。</li>
+      <li>錄音及付款證明檔案儲存於受限制的目錄，僅授權人員可存取。</li>
+      <li>我們採取合理技術及管理措施保護資料，但無法保證互聯網傳輸絕對安全。</li>
+    </ul>
+
+    <h2>4. 資料分享</h2>
+    <p>我們不會出售你的個人資料。我們僅在以下情況分享資料：</p>
+    <ul>
+      <li>與服務供應商（例如 Stripe、Gmail API）分享，以完成付款或發送電郵。</li>
+      <li>應法律要求或執法機關的合法請求。</li>
+      <li>為保護本網站、用戶或公眾的權利及安全。</li>
+    </ul>
+
+    <h2>5. 你的權利</h2>
+    <ul>
+      <li>查閱、更正或刪除你的個人資料。</li>
+      <li>撤回同意（可能影響服務提供）。</li>
+      <li>要求我們說明資料使用方式。</li>
+    </ul>
+    <p>
+      如需行使上述權利，請透過下方支援電郵聯絡我們。
+    </p>
+
+    <h2>6. 資料保留</h2>
+    <ul>
+      <li>帳戶資料：保留至你要求刪除帳戶為止。</li>
+      <li>練習紀錄及錄音：保留至你要求刪除或帳戶終止後 12 個月。</li>
+      <li>付款證明：依稅務及會計要求保留。</li>
+    </ul>
+
+    <h2>7. Cookies</h2>
+    <p>
+      本網站使用必要的 session cookie 維持登入狀態。
+      我們不使用第三方廣告 cookie。
+    </p>
+
+    <h2>8. 兒童私隱</h2>
+    <p>
+      本網站不針對 16 歲以下人士。如你認為我們無意中收集了
+      兒童資料，請聯絡我們刪除。
+    </p>
+
+    <h2>9. 政策更新</h2>
+    <p>
+      我們可能不時更新本政策。更新後會在本頁顯示最新日期。
+      重大變更會透過網站公告或電郵通知。
+    </p>
+
+    <h2>10. 聯絡我們</h2>
+    <div class="contact-box">
+      {% if support_email %}
+      <p><strong>支援電郵：</strong>
+        <a href="mailto:{{ support_email }}">{{ support_email }}</a>
+      </p>
+      {% else %}
+      <p><strong>支援電郵：</strong>暫未設定，請稍後再試。</p>
+      {% endif %}
+      {% if support_hours %}
+      <p><strong>支援時間：</strong>{{ support_hours }}</p>
+      {% endif %}
+      {% if support_response_time %}
+      <p><strong>回覆時間：</strong>{{ support_response_time }}</p>
+      {% endif %}
+    </div>
+
+    <a class="back" href="/">← 返回首頁</a>
+
+  </div>
+</div>
+</body>
+</html>
+"""
+
+# ============================================================
+# SUPPORT EMAIL (shown on website)
+# ============================================================
+
+SUPPORT_EMAIL = "admin@dsinterviewroom.com"
+
+print(
+    f"[SUPPORT] Public support email: {SUPPORT_EMAIL}",
+    flush=True
+)
+# ============================================================
+# MAKE SUPPORT EMAIL AVAILABLE TO ALL TEMPLATES
+# ============================================================
+
+@app.context_processor
+def inject_support_email():
+
+    return {
+        "support_email": SUPPORT_EMAIL,
+    }
 
 # ============================================================
 # APPLICATION SECRET
