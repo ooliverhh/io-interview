@@ -572,18 +572,18 @@ SECTIONS = {
 # ============================================================
 
 def db():
-if "db" not in g:
-g.db = sqlite3.connect(
-DB,
-timeout=30
-)
+    if "db" not in g:
+        g.db = sqlite3.connect(
+            DB,
+            timeout=30
+        )
 
-g.db.row_factory = sqlite3.Row
+        g.db.row_factory = sqlite3.Row
 
-g.db.execute("PRAGMA foreign_keys=ON")
-g.db.execute("PRAGMA busy_timeout=30000")
+        g.db.execute("PRAGMA foreign_keys=ON")
+        g.db.execute("PRAGMA busy_timeout=30000")
 
-return g.db
+    return g.db
 
 
 @app.teardown_appcontext
