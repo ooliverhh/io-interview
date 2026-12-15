@@ -582,83 +582,82 @@ def db():
 
         g.db.execute("PRAGMA foreign_keys=ON")
         g.db.execute("PRAGMA busy_timeout=30000")
-
-    return g.db
+return g.db
 
 
 @app.teardown_appcontext
 def close_db(error=None):
-connection = g.pop("db", None)
+    connection = g.pop("db", None)
 
-if connection is not None:
-connection.close()
+    if connection is not None:
+        connection.close()
 
 
 def one(sql, args=()):
-return db().execute(sql, args).fetchone()
+    return db().execute(sql, args).fetchone()
 
 
 def all_rows(sql, args=()):
-return db().execute(sql, args).fetchall()
+    return db().execute(sql, args).fetchall()
 
 
 def setting(key, default=""):
-row = one(
-"SELECT value FROM settings WHERE key=?",
-(key,)
-)
+    row = one(
+        "SELECT value FROM settings WHERE key=?",
+        (key,)
+    )
 
-return row["value"] if row else default
+    return row["value"] if row else default
 
 
 def save_setting(key, value):
-db().execute(
-"""
-INSERT INTO settings(key,value)
-VALUES (?,?)
-ON CONFLICT(key)
-DO UPDATE SET value=excluded.value
-""",
-(key, str(value))
-)
+    db().execute(
+        """
+        INSERT INTO settings(key,value)
+        VALUES (?,?)
+        ON CONFLICT(key)
+        DO UPDATE SET value=excluded.value
+        """,
+        (key, str(value))
+    )
 
 
 def encode(value):
-return json.dumps(
-value,
-ensure_ascii=False
-)
+    return json.dumps(
+        value,
+        ensure_ascii=False
+    )
 
 
 def parse_follow(raw):
-if isinstance(raw, list):
-return [
-str(x).strip()
-for x in raw
-if str(x).strip()
-]
+    if isinstance(raw, list):
+        return [
+            str(x).strip()
+            for x in raw
+            if str(x).strip()
+        ]
 
-if not raw:
-return []
+    if not raw:
+        return []
 
-try:
-parsed = json.loads(raw)
+    try:
+        parsed = json.loads(raw)
 
-if isinstance(parsed, list):
-return [
-str(x).strip()
-for x in parsed
-if str(x).strip()
-]
+        if isinstance(parsed, list):
+            return [
+                str(x).strip()
+                for x in parsed
+                if str(x).strip()
+            ]
 
-except (ValueError, TypeError):
-pass
+    except (ValueError, TypeError):
+        pass
 
-return [
-line.strip()
-for line in str(raw).splitlines()
-if line.strip()
-]
+    return [
+        line.strip()
+        for line in str(raw).splitlines()
+        if line.strip()
+    ]
 
 # ---------- Question bank ----------
 
