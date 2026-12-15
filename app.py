@@ -4853,6 +4853,10 @@ footer{
 {% endfor %}
 """
 
+# ============================================================
+# IO WEBSITE FOOTER — WITH PRIVACY POLICY LINK
+# ============================================================
+
 FOOTER = """
 <footer style="
     margin-top:40px;
@@ -4860,6 +4864,7 @@ FOOTER = """
     border-top:1px solid #d5e4df;
     text-align:center;
     line-height:1.9;
+    overflow-wrap:anywhere;
 ">
 
     <div style="
@@ -4871,13 +4876,17 @@ FOOTER = """
         IO 面試練習室
     </div>
 
+    <!-- CUSTOMER SUPPORT -->
+
     <div style="
+        box-sizing:border-box;
+        width:100%;
+        max-width:520px;
         background:#e8f3ef;
         border:1px solid #d5e4df;
         border-radius:14px;
         padding:20px;
         margin:15px auto;
-        max-width:520px;
     ">
 
         <div style="
@@ -4900,6 +4909,7 @@ FOOTER = """
 
         <a href="mailto:admin@dsinterviewroom.com?subject=IO面試練習室查詢"
            style="
+               box-sizing:border-box;
                display:inline-block;
                background:#10665c;
                color:white;
@@ -4911,9 +4921,7 @@ FOOTER = """
                overflow-wrap:anywhere;
                max-width:100%;
            ">
-
             ✉️ admin@dsinterviewroom.com
-
         </a>
 
         <p style="
@@ -4923,6 +4931,7 @@ FOOTER = """
         ">
             查詢時請提供你的用戶名稱，
             以便我們盡快跟進。
+            請勿提供密碼或電郵驗證碼。
         </p>
 
         <hr style="
@@ -4935,7 +4944,6 @@ FOOTER = """
             font-size:14px;
             color:#80570c;
         ">
-
             🕐 轉數快（FPS）付款審核
 
             <br>
@@ -4947,10 +4955,60 @@ FOOTER = """
 
             如超過24小時仍未獲開通，
             請透過以上電郵聯絡我們。
-
         </div>
 
     </div>
+
+    <!-- PRIVACY POLICY -->
+
+    <div style="
+        box-sizing:border-box;
+        width:100%;
+        max-width:520px;
+        margin:22px auto;
+        padding:20px;
+        background:white;
+        border:1px solid #d5e4df;
+        border-radius:14px;
+    ">
+
+        <div style="
+            font-size:17px;
+            font-weight:bold;
+            color:#103f3b;
+            margin-bottom:8px;
+        ">
+            🔒 私隱及個人資料保障
+        </div>
+
+        <p style="
+            font-size:14px;
+            color:#506b67;
+            margin:8px 0 16px;
+        ">
+            了解我們如何收集、使用、儲存及保護你的個人資料，
+            以及如何提出查閱、更正或刪除資料的要求。
+        </p>
+
+        <a href="/privacy"
+           style="
+               box-sizing:border-box;
+               display:inline-block;
+               max-width:100%;
+               background:#10665c;
+               color:white;
+               padding:12px 22px;
+               border-radius:9px;
+               text-decoration:underline;
+               font-size:16px;
+               font-weight:bold;
+           ">
+            查看私隱政策
+        </a>
+
+    </div>
+
+    <!-- COPYRIGHT AND DISCLAIMER -->
 
     <div style="
         font-size:13px;
@@ -4963,6 +5021,18 @@ FOOTER = """
         <br>
 
         All Rights Reserved.
+
+        <br><br>
+
+        <a href="/privacy"
+           style="
+               display:inline-block;
+               color:#10665c;
+               padding:8px;
+               text-decoration:underline;
+           ">
+            私隱政策 Privacy Policy
+        </a>
 
         <br><br>
 
