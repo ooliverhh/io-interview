@@ -5597,7 +5597,96 @@ def webhook():
 # ============================================================
 # ADMIN DASHBOARD
 # ============================================================
+# ============================================================
+# ADMIN GMAIL CONNECTION TEST
+# ============================================================
 
+@app.post("/admin/test-email")
+def admin_test_email():
+    require_admin()
+
+    if not EMAIL_ENABLED:
+        flash(
+            "Gmail API設定未完成，"
+            "請檢查Render環境變數。"
+        )
+
+        return redirect("/admin", 303)
+
+    now = time.time()
+
+    with db():
+        db().execute("BEGIN IMMEDIATE")
+
+        last_test = float(
+            setting("last_gmail_test", "0")
+        )
+
+        if now - last_test < 60:
+            flash("請等待60秒後再次測試。")
+
+            return redirect("/admin", 303)
+
+        save_setting(
+            "last_gmail_test",
+            str(now)
+        )
+
+    try:
+        send_gmail_message(
+            recipient=GMAIL_SENDER,
+
+            subject="【IO 面試練習室】Gmail API連接測試",
+
+            text_content=(
+                "Gmail API測試郵件。\n\n"
+                "如你收到此電郵，代表平台已成功"
+                "透過Gmail API提交測試郵件。"
+            ),
+
+            html_content="""
+            <div style="
+                background:#edf7f3;
+                padding:30px;
+                border-radius:15px;
+                font-family:Arial,sans-serif;
+            ">
+
+                <h2 style="color:#10665c">
+                    IO 面試練習室
+                </h2>
+
+                <h3>✅ Gmail API 測試成功</h3>
+
+                <p>
+                    你已收到平台發出的測試郵件。
+                </p>
+
+                <p>
+                    下一步可以測試新用戶註冊及密碼重設。
+                </p>
+
+            </div>
+            """
+        )
+
+        flash(
+            "✅ Gmail已接受測試郵件，"
+            "請檢查你的收件箱及垃圾郵件。"
+        )
+
+    except Exception as error:
+        app.logger.error(
+            "Gmail test failed. Error type: %s",
+            type(error).__name__
+        )
+
+        flash(
+            "❌ Gmail發送失敗。"
+            "請檢查API設定及Google授權狀態。"
+        )
+
+    return redirect("/admin", 303)
 @app.get("/admin")
 def admin():
     require_admin()
