@@ -2544,58 +2544,102 @@ def home():
         <h2>登入</h2>
 
         <form method="post" action="/account">
+
             {{ token() }}
 
             <label>
-                用戶名稱
-                <input name="name" required
-                    autocomplete="username">
+                電郵地址或用戶名稱
+
+                <input
+                    type="text"
+                    name="name"
+                    maxlength="254"
+                    autocomplete="username"
+                    placeholder="輸入電郵地址或用戶名稱"
+                    required>
             </label>
 
             <label>
                 密碼
-                <input type="password" name="pwd"
-                    required autocomplete="current-password">
+
+                <input
+                    type="password"
+                    name="pwd"
+                    maxlength="256"
+                    autocomplete="current-password"
+                    placeholder="輸入密碼"
+                    required>
             </label>
 
-            <button name="op" value="login">
+            <button
+                type="submit"
+                name="op"
+                value="login"
+                style="width:100%">
                 登入
             </button>
+
         </form>
+
+        <p style="text-align:right">
+
+            <a href="/forgot-password">
+                忘記密碼？
+            </a>
+
+        </p>
     </article>
 
     <article>
-        <h2>免費註冊</h2>
+        <h2>🎁 免費註冊</h2>
 
-        <form method="post" action="/account">
+        <div class="notice">
+            驗證電郵地址後，
+            即可免費體驗一次完整模擬面試。
+        </div>
+
+        <form method="post" action="/email/request">
+
             {{ token() }}
 
-            <label>
-                用戶名稱
-                <input name="name" required
-                    minlength="3" maxlength="40">
-            </label>
+            <input
+                type="hidden"
+                name="purpose"
+                value="register">
 
             <label>
-                密碼（至少8個字元）
-                <input type="password" name="pwd"
-                    minlength="8" required
-                    autocomplete="new-password">
+                電郵地址
+
+                <input
+                    type="email"
+                    name="email"
+                    maxlength="254"
+                    autocomplete="email"
+                    placeholder="example@gmail.com"
+                    required>
             </label>
 
-            <label>
-                確認密碼
-                <input type="password" name="pwd2"
-                    required autocomplete="new-password">
-            </label>
-
-            <button name="op" value="register">
-                建立帳戶及領取免費試用
+            <button
+                type="submit"
+                style="width:100%">
+                發送電郵驗證碼
             </button>
-        </form>
-    </article>
 
-    {% else %}
+        </form>
+
+        <p>
+            <small>
+                系統將發送六位數驗證碼至你的電郵。
+                完成驗證後即可設定用戶名稱及密碼。
+            </small>
+        </p>
+
+        <small>
+            電郵地址將用於帳戶驗證、登入及密碼重設，
+            並透過第三方電郵服務發送驗證郵件。
+        </small>
+
+    </article>
 
     <article>
         <h2>歡迎你，{{ u.name }}</h2>
