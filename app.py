@@ -3355,9 +3355,162 @@ def verification_hash(challenge_id, purpose, email, code):
     ).hexdigest()
 
 
- 
 # ============================================================
 # GMAIL API EMAIL SENDING SERVICE
+# ============================================================
+
+class GmailServiceError(Exception):
+
+    def __init__(self, reason):
+
+        self.reason = reason
+
+        super().__init__(reason)
+
+
+# ============================================================
+# GOOGLE AUTHENTICATION ERROR DIAGNOSTICS
+# ============================================================
+
+def gmail_auth_reason(error):
+
+    allowed_reasons = {
+
+        "invalid_client",
+        "invalid_grant",
+        "invalid_scope",
+        "invalid_request",
+        "unauthorized_client",
+        "access_denied",
+        "deleted_client",
+        "temporarily_unavailable",
+        "server_error",
+
+    }
+
+    for item in getattr(error, "args", ()):
+
+        if isinstance(item, dict):
+
+            reason = item.get("error")
+
+            if (
+                isinstance(reason, str)
+                and reason in allowed_reasons
+            ):
+
+                return reason
+
+        elif isinstance(item, str):
+
+            reason = item.split(
+                ":",
+                1
+            )[0].strip()
+
+            if reason in allowed_reasons:
+
+                return reason
+
+    return "authentication_failed"
+
+
+# ============================================================
+# GMAIL API HTTP ERROR DIAGNOSTICS
+# ============================================================
+
+def gmail_http_reason(response):
+
+    allowed_reasons = {
+
+        "authError",
+        "forbidden",
+        "insufficientPermissions",
+        "accessNotConfigured",
+        "domainPolicy",
+        "dailyLimitExceeded",
+        "userRateLimitExceeded",
+        "rateLimitExceeded",
+        "backendError",
+        "invalidArgument",
+        "badRequest",
+        "failedPrecondition",
+        "quotaExceeded",
+        "PERMISSION_DENIED",
+        "UNAUTHENTICATED",
+        "RESOURCE_EXHAUSTED",
+        "INVALID_ARGUMENT",
+        "SERVICE_DISABLED",
+        "ACCESS_TOKEN_SCOPE_INSUFFICIENT",
+        "UNAVAILABLE",
+
+    }
+
+    try:
+
+        data = response.json()
+
+        if not isinstance(data, dict):
+
+            return "unknown"
+
+        error_info = data.get(
+            "error",
+            {}
+        )
+
+        if not isinstance(error_info, dict):
+
+            return "unknown"
+
+        for key in ("errors", "details"):
+
+            items = error_info.get(
+                key,
+                []
+            )
+
+            if not isinstance(items, list):
+
+                continue
+
+            for item in items:
+
+                if not isinstance(item, dict):
+
+                    continue
+
+                reason = item.get("reason")
+
+                if (
+                    isinstance(reason, str)
+                    and reason in allowed_reasons
+                ):
+
+                    return reason
+
+        status = error_info.get("status")
+
+        if (
+            isinstance(status, str)
+            and status in allowed_reasons
+        ):
+
+            return status
+
+    except (
+        ValueError,
+        TypeError,
+        AttributeError
+    ):
+
+        pass
+
+    return "unknown"
+
+
+# ============================================================
+# SEND EMAIL THROUGH GMAIL API
 # ============================================================
 
 def send_gmail_message(
@@ -3366,111 +3519,259 @@ def send_gmail_message(
     text_content,
     html_content
 ):
+
     if not EMAIL_ENABLED:
-        raise RuntimeError(
-            "Gmail API is not configured."
+
+        app.logger.error(
+            "[GMAIL ERROR] Configuration incomplete."
         )
 
-    credentials = Credentials(
-        token=None,
-        refresh_token=GOOGLE_REFRESH_TOKEN,
-        token_uri="https://oauth2.googleapis.com/token",
-        client_id=GOOGLE_CLIENT_ID,
-        client_secret=GOOGLE_CLIENT_SECRET,
-        scopes=GMAIL_SCOPES
-    )
-
-    message = EmailMessage()
-
-    message["From"] = formataddr(
-        (
-            "IO 面試練習室",
-            GMAIL_SENDER
-        )
-    )
-
-    message["To"] = recipient
-    message["Subject"] = subject
-
-    message.set_content(text_content)
-
-    message.add_alternative(
-        html_content,
-        subtype="html"
-    )
-
-    encoded_message = base64.urlsafe_b64encode(
-        message.as_bytes()
-    ).decode("ascii")
-
-    endpoint = (
-        "https://gmail.googleapis.com/"
-        "gmail/v1/users/me/messages/send"
-    )
-
-    with AuthorizedSession(credentials) as client:
-
-        response = client.post(
-            endpoint,
-            json={
-                "raw": encoded_message
-            },
-            timeout=15
+        raise GmailServiceError(
+            "configuration_missing"
         )
 
-        if not response.ok:
-            app.logger.error(
-                "Gmail API returned HTTP status %s",
-                response.status_code
+    try:
+
+        # Validate recipient email address.
+
+        recipient = validate_email(
+            recipient,
+            check_deliverability=False,
+            allow_smtputf8=False
+        ).normalized
+
+        # Create Google OAuth credentials.
+
+        credentials = Credentials(
+
+            token=None,
+
+            refresh_token=GOOGLE_REFRESH_TOKEN,
+
+            token_uri=GMAIL_TOKEN_URI,
+
+            client_id=GOOGLE_CLIENT_ID,
+
+            client_secret=GOOGLE_CLIENT_SECRET,
+
+            scopes=GMAIL_SCOPES,
+
+        )
+
+        # Create the email.
+
+        message = EmailMessage(
+            policy=SMTP
+        )
+
+        message["From"] = formataddr(
+            (
+                GMAIL_DISPLAY_NAME,
+                GMAIL_SENDER
+            )
+        )
+
+        message["To"] = recipient
+
+        message["Subject"] = subject
+
+        # Plain text email.
+
+        message.set_content(
+            text_content,
+            charset="utf-8"
+        )
+
+        # HTML email.
+
+        message.add_alternative(
+            html_content,
+            subtype="html",
+            charset="utf-8"
+        )
+
+        # Encode the email for Gmail API.
+
+        encoded_message = base64.urlsafe_b64encode(
+            message.as_bytes()
+        ).decode("ascii")
+
+        # Automatically authenticate and send.
+
+        with AuthorizedSession(
+            credentials
+        ) as client:
+
+            response = client.post(
+
+                GMAIL_SEND_ENDPOINT,
+
+                json={
+                    "raw": encoded_message
+                },
+
+                timeout=GMAIL_TIMEOUT,
+
             )
 
-            raise RuntimeError(
-                "Gmail API rejected the email."
-            )
+            if not response.ok:
 
-        result = response.json()
+                reason = gmail_http_reason(
+                    response
+                )
 
-        if not result.get("id"):
-            raise RuntimeError(
-                "Gmail API did not confirm submission."
-            )
+                app.logger.error(
+                    "[GMAIL API ERROR] HTTP=%s Reason=%s",
+                    response.status_code,
+                    reason
+                )
 
-    app.logger.info(
-        "Verification email accepted by Gmail."
-    )
+                raise GmailServiceError(
+                    f"http_{response.status_code}_{reason}"
+                )
 
-    return True
+            try:
+
+                result = response.json()
+
+            except ValueError:
+
+                raise GmailServiceError(
+                    "invalid_gmail_response"
+                ) from None
+
+            if (
+                not isinstance(result, dict)
+                or not result.get("id")
+            ):
+
+                raise GmailServiceError(
+                    "submission_not_confirmed"
+                )
+
+        print(
+            "[GMAIL SUCCESS] Gmail accepted the email.",
+            flush=True
+        )
+
+        return True
+
+    except GmailServiceError:
+
+        raise
+
+    except RefreshError as error:
+
+        reason = gmail_auth_reason(
+            error
+        )
+
+        app.logger.error(
+            "[GMAIL AUTH ERROR] Reason=%s",
+            reason
+        )
+
+        raise GmailServiceError(
+            reason
+        ) from None
+
+    except requests.exceptions.Timeout:
+
+        app.logger.error(
+            "[GMAIL ERROR] Request timed out."
+        )
+
+        raise GmailServiceError(
+            "timeout"
+        ) from None
+
+    except requests.exceptions.ConnectionError:
+
+        app.logger.error(
+            "[GMAIL ERROR] Connection failed."
+        )
+
+        raise GmailServiceError(
+            "connection_failed"
+        ) from None
+
+    except TransportError:
+
+        app.logger.error(
+            "[GMAIL ERROR] Google transport failure."
+        )
+
+        raise GmailServiceError(
+            "transport_error"
+        ) from None
+
+    except EmailNotValidError:
+
+        app.logger.error(
+            "[GMAIL ERROR] Invalid recipient format."
+        )
+
+        raise GmailServiceError(
+            "invalid_recipient"
+        ) from None
+
+    except Exception as error:
+
+        app.logger.error(
+            "[GMAIL ERROR] Unexpected error type=%s",
+            type(error).__name__
+        )
+
+        raise GmailServiceError(
+            "unexpected_error"
+        ) from None
 
 
 # ============================================================
-# SEND SIX-DIGIT VERIFICATION CODE
+# AUTOMATIC SIX-DIGIT VERIFICATION EMAIL
 # ============================================================
 
-def send_verification_email(email, code, purpose):
+def send_verification_email(
+    email,
+    code,
+    purpose
+):
 
     if purpose not in EMAIL_PURPOSES:
+
         raise ValueError(
-            "Invalid email purpose."
+            "Invalid verification purpose."
         )
 
-    if not re.fullmatch(r"[0-9]{6}", code):
+    if not re.fullmatch(
+        r"[0-9]{6}",
+        code
+    ):
+
         raise ValueError(
             "Invalid verification code."
         )
 
     purpose_label = EMAIL_PURPOSES[purpose]
 
+    expiry_minutes = EMAIL_CODE_EXPIRY // 60
+
     subject = (
         f"【IO 面試練習室】"
         f"{purpose_label}驗證碼"
     )
+
+    # ========================================================
+    # PLAIN TEXT EMAIL
+    # ========================================================
 
     text_content = (
         "你好！\n\n"
         "多謝使用 IO 面試練習室。\n\n"
         f"你正在進行：{purpose_label}\n\n"
         f"你的六位數驗證碼為：{code}\n\n"
-        "驗證碼有效時間為10分鐘。\n"
+        f"驗證碼有效時間為{expiry_minutes}分鐘。\n\n"
+        "請返回網站並輸入以上驗證碼。\n\n"
         "請勿向任何人提供此驗證碼。\n\n"
         "如果你沒有提出此要求，"
         "請忽略此電郵。\n\n"
@@ -3478,8 +3779,13 @@ def send_verification_email(email, code, purpose):
         "入境事務主任模擬面試平台"
     )
 
+    # ========================================================
+    # PROFESSIONAL HTML EMAIL
+    # ========================================================
+
     html_content = f"""
     <!doctype html>
+
     <html lang="zh-HK">
 
     <body style="
@@ -3509,14 +3815,18 @@ def send_verification_email(email, code, purpose):
                 margin:0;
                 font-size:25px;
             ">
+
                 IO 面試練習室
+
             </h1>
 
             <p style="
                 margin:8px 0 0;
                 color:#d9eee9;
             ">
+
                 入境事務主任模擬面試平台
+
             </p>
 
         </div>
@@ -3527,7 +3837,11 @@ def send_verification_email(email, code, purpose):
             line-height:1.8;
         ">
 
-            <h2>{purpose_label}</h2>
+            <h2 style="color:#10665c">
+
+                {purpose_label}
+
+            </h2>
 
             <p>你好！</p>
 
@@ -3545,18 +3859,23 @@ def send_verification_email(email, code, purpose):
                 border-radius:14px;
                 padding:25px 10px;
                 text-align:center;
-                font-size:34px;
+                font-size:35px;
                 font-weight:bold;
                 letter-spacing:7px;
             ">
+
                 {code}
+
             </div>
 
             <p style="
                 text-align:center;
+                color:#10665c;
                 font-weight:bold;
             ">
-                驗證碼將於10分鐘後失效
+
+                驗證碼將於{expiry_minutes}分鐘後失效
+
             </p>
 
             <div style="
@@ -3569,7 +3888,7 @@ def send_verification_email(email, code, purpose):
 
                 <b>安全提示</b>
 
-                <br>
+                <br><br>
 
                 請勿向任何人提供此驗證碼，
                 包括自稱平台職員的人士。
@@ -3601,6 +3920,10 @@ def send_verification_email(email, code, purpose):
 
                 <br>
 
+                請勿直接回覆此電郵
+
+                <br>
+
                 本平台並非入境事務處官方教材
 
             </p>
@@ -3610,123 +3933,42 @@ def send_verification_email(email, code, purpose):
     </div>
 
     </body>
+
     </html>
     """
 
     return send_gmail_message(
+
         recipient=email,
+
         subject=subject,
+
         text_content=text_content,
-        html_content=html_content
+
+        html_content=html_content,
+
     )
-
-    html = f"""
-    <!doctype html>
-    <html>
-    <body style="
-        margin:0;
-        padding:24px;
-        background:#f2f7f5;
-        font-family:Arial,sans-serif;
-    ">
-
-    <div style="
-        max-width:560px;
-        margin:auto;
-        background:white;
-        padding:28px;
-        border-radius:16px;
-        color:#193f3b;
-    ">
-
-        <h2 style="color:#10665c">
-            IO 面試練習室
-        </h2>
-
-        <h3>{purpose_label}</h3>
-
-        <p>你好！</p>
-
-        <p>請在網站輸入以下六位數驗證碼：</p>
-
-        <div style="
-            background:#e8f3ef;
-            padding:22px;
-            text-align:center;
-            font-size:34px;
-            letter-spacing:8px;
-            font-weight:bold;
-            color:#10665c;
-            border-radius:12px;
-        ">
-            {code}
-        </div>
-
-        <p>
-            此驗證碼將於 <b>10分鐘</b> 後失效。
-        </p>
-
-        <p>
-            請勿向任何人提供驗證碼。
-        </p>
-
-        <p style="color:#657873;font-size:14px">
-            如果你沒有提出此要求，
-            請忽略此電郵。
-        </p>
-
-        <hr>
-
-        <small>
-            IO 面試練習室 · 系統自動發送
-        </small>
-
-    </div>
-
-    </body>
-    </html>
-    """
-
-    payload = {
-        "from": EMAIL_FROM,
-        "to": [email],
-        "subject": subject,
-        "text": text,
-        "html": html,
-    }
-
-    api_request = urllib.request.Request(
-        "https://api.resend.com/emails",
-        data=encode(payload).encode("utf-8"),
-        headers={
-            "Authorization": "Bearer " + RESEND_API_KEY,
-            "Content-Type": "application/json",
-            "User-Agent": "IO-Interview/4.0",
-        },
-        method="POST"
-    )
-
-    with urllib.request.urlopen(
-        api_request,
-        timeout=12
-    ) as response:
-        result = json.loads(response.read())
-
-        if not result.get("id"):
-            raise RuntimeError(
-                "Email provider did not confirm submission."
-            )
 
 
 # ============================================================
 # CREATE EMAIL VERIFICATION REQUEST
 # ============================================================
 
-def create_email_challenge(email, purpose, link_uid=None):
+def create_email_challenge(
+    email,
+    purpose,
+    link_uid=None
+):
+
     if purpose not in EMAIL_PURPOSES:
-        abort(400, "驗證類型不正確。")
+
+        abort(
+            400,
+            "驗證類型不正確。"
+        )
 
     if not EMAIL_ENABLED:
+
         abort(
             503,
             "電郵服務暫時未能使用，請稍後再試。"
@@ -3746,12 +3988,20 @@ def create_email_challenge(email, purpose, link_uid=None):
     )
 
     eligible = False
+
     uid = None
 
     conn = db()
 
+    # ========================================================
+    # VALIDATE REQUEST AND CHECK RATE LIMITS
+    # ========================================================
+
     with conn:
-        conn.execute("BEGIN IMMEDIATE")
+
+        conn.execute(
+            "BEGIN IMMEDIATE"
+        )
 
         conn.execute(
             """
@@ -3771,13 +4021,17 @@ def create_email_challenge(email, purpose, link_uid=None):
 
         recent = one(
             """
-            SELECT COUNT(*) AS n,
-                   MAX(created) AS latest
+            SELECT
+                COUNT(*) AS n,
+                MAX(created) AS latest
             FROM email_requests
             WHERE email=?
             AND created>?
             """,
-            (email, now - 3600)
+            (
+                email,
+                now - 3600
+            )
         )
 
         global_count = one(
@@ -3789,46 +4043,93 @@ def create_email_challenge(email, purpose, link_uid=None):
             (now - 3600,)
         )["n"]
 
+        # Check request cooldown.
+
         if (
             recent["latest"] is not None
-            and now - recent["latest"] < EMAIL_CODE_COOLDOWN
+            and now - recent["latest"]
+            < EMAIL_CODE_COOLDOWN
         ):
-            abort(
-                429,
-                "請等待60秒後再次要求驗證碼。"
+
+            remaining = math.ceil(
+
+                EMAIL_CODE_COOLDOWN
+                - (now - recent["latest"])
+
             )
 
+            abort(
+                429,
+                f"請等待{remaining}秒後再次要求驗證碼。"
+            )
+
+        # Check individual hourly limit.
+
         if recent["n"] >= EMAIL_HOURLY_LIMIT:
+
             abort(
                 429,
                 "驗證碼要求次數過多，請稍後再試。"
             )
 
+        # Check website hourly limit.
+
         if global_count >= EMAIL_GLOBAL_HOURLY_LIMIT:
+
             abort(
                 429,
                 "電郵服務繁忙，請稍後再試。"
             )
 
+        # Record request.
+
         conn.execute(
             """
-            INSERT INTO email_requests(email,created)
+            INSERT INTO email_requests(
+                email,
+                created
+            )
             VALUES (?,?)
             """,
-            (email, now)
+            (
+                email,
+                now
+            )
         )
 
-        existing = find_email_user(email)
+        existing = find_email_user(
+            email
+        )
+
+        # ====================================================
+        # NEW USER REGISTRATION
+        # ====================================================
 
         if purpose == "register":
+
             eligible = existing is None
 
+        # ====================================================
+        # FORGOTTEN PASSWORD
+        # ====================================================
+
         elif purpose == "reset":
-            if existing and not is_admin(existing):
+
+            if (
+                existing
+                and not is_admin(existing)
+            ):
+
                 uid = existing["id"]
+
                 eligible = True
 
+        # ====================================================
+        # LINK EXISTING ACCOUNT EMAIL
+        # ====================================================
+
         elif purpose == "link":
+
             current = require_user()
 
             if (
@@ -3837,30 +4138,31 @@ def create_email_challenge(email, purpose, link_uid=None):
                 and not is_admin(current)
                 and existing is None
             ):
+
                 uid = current["id"]
+
                 eligible = True
 
+        # ====================================================
+        # CREATE INACTIVE VERIFICATION RECORD
+        # ====================================================
+
         if eligible:
-            # Invalidate previous codes for this operation.
-            conn.execute(
-                """
-                UPDATE email_codes
-                SET used=1
-                WHERE email=?
-                AND purpose=?
-                AND used=0
-                """,
-                (email, purpose)
-            )
 
             conn.execute(
                 """
                 INSERT INTO email_codes(
-                    id,email,purpose,uid,
-                    code_hash,created,expires,
-                    attempts,used
+                    id,
+                    email,
+                    purpose,
+                    uid,
+                    code_hash,
+                    created,
+                    expires,
+                    attempts,
+                    used
                 )
-                VALUES (?,?,?,?,?,?,?,0,0)
+                VALUES (?,?,?,?,?,?,?,0,1)
                 """,
                 (
                     challenge_id,
@@ -3873,67 +4175,164 @@ def create_email_challenge(email, purpose, link_uid=None):
                 )
             )
 
-    # Do not keep the database locked while sending email.
+    # ========================================================
+    # SEND AUTOMATIC VERIFICATION EMAIL
+    # ========================================================
+
+    # Email is sent outside the database transaction.
+
     if eligible:
+
+        print(
+            f"[EMAIL] Automatic email requested. "
+            f"Purpose={purpose}",
+            flush=True
+        )
+
         try:
-            send_verification_email(
+
+            sent = send_verification_email(
                 email,
                 code,
                 purpose
             )
 
-        except Exception as error:
-            with conn:
-                conn.execute(
-                    """
-                    UPDATE email_codes
-                    SET used=1
-                    WHERE id=?
-                    """,
-                    (challenge_id,)
+            if not sent:
+
+                raise GmailServiceError(
+                    "submission_not_confirmed"
                 )
 
-            # Gmail API safe error diagnostics
+        except Exception as error:
 
-            google_reason = "unknown"
-
-            allowed_reasons = (
-                "invalid_client",
-                "invalid_grant",
-                "invalid_scope",
-                "invalid_request",
-                "unauthorized_client",
-                "access_denied",
-                "deleted_client",
-                "temporarily_unavailable",
-                "server_error",
+            reason = (
+                error.reason
+                if isinstance(
+                    error,
+                    GmailServiceError
+                )
+                else type(error).__name__
             )
-
-            for item in getattr(error, "args", ()):
-
-                if isinstance(item, dict):
-                    reason = item.get("error")
-
-                    if reason in allowed_reasons:
-                        google_reason = reason
-                        break
-
-                elif isinstance(item, str):
-                    reason = item.split(":", 1)[0].strip()
-
-                    if reason in allowed_reasons:
-                        google_reason = reason
-                        break
 
             app.logger.error(
-                "[GMAIL ERROR] Type=%s Reason=%s",
-                type(error).__name__,
-                google_reason
+                "[EMAIL FAILED] Purpose=%s Reason=%s",
+                purpose,
+                reason
             )
 
-    # Store only a random verification reference.
-    # Never store the verification code in the browser session.
+            # Preserve a previously delivered verification
+            # code belonging to the same browser, email,
+            # operation and account, if still valid.
+
+            previous_id = session.get(
+                "email_challenge"
+            )
+
+            if previous_id:
+
+                previous = one(
+                    """
+                    SELECT id
+                    FROM email_codes
+                    WHERE id=?
+                    AND email=?
+                    AND purpose=?
+                    AND uid IS ?
+                    AND used=0
+                    AND expires>?
+                    AND attempts<?
+                    """,
+                    (
+                        previous_id,
+                        email,
+                        purpose,
+                        uid,
+                        time.time(),
+                        EMAIL_MAX_ATTEMPTS
+                    )
+                )
+
+                if previous:
+
+                    challenge_id = previous["id"]
+
+        else:
+
+            # Activate only after Gmail accepts submission.
+
+            with conn:
+
+                conn.execute(
+                    "BEGIN IMMEDIATE"
+                )
+
+                newer = one(
+                    """
+                    SELECT 1
+                    FROM email_codes
+                    WHERE email=?
+                    AND purpose=?
+                    AND created>?
+                    LIMIT 1
+                    """,
+                    (
+                        email,
+                        purpose,
+                        now
+                    )
+                )
+
+                if not newer:
+
+                    # Invalidate previously active codes.
+
+                    conn.execute(
+                        """
+                        UPDATE email_codes
+                        SET used=1
+                        WHERE email=?
+                        AND purpose=?
+                        AND used=0
+                        """,
+                        (
+                            email,
+                            purpose
+                        )
+                    )
+
+                    # Activate the new code.
+
+                    conn.execute(
+                        """
+                        UPDATE email_codes
+                        SET used=0
+                        WHERE id=?
+                        AND expires>?
+                        """,
+                        (
+                            challenge_id,
+                            time.time()
+                        )
+                    )
+
+            print(
+                f"[EMAIL SUCCESS] Gmail accepted "
+                f"verification email. Purpose={purpose}",
+                flush=True
+            )
+
+    else:
+
+        print(
+            f"[EMAIL SKIPPED] Request not eligible. "
+            f"Purpose={purpose}",
+            flush=True
+        )
+
+    # Never store the six-digit code in the browser.
+
     session["email_challenge"] = challenge_id
+
     session["email_purpose"] = purpose
 
     return challenge_id
@@ -3945,48 +4344,77 @@ def create_email_challenge(email, purpose, link_uid=None):
 
 @app.post("/email/request")
 def request_email_code():
+
     purpose = request.form.get(
-        "purpose", ""
+        "purpose",
+        ""
     ).strip()
 
     if purpose not in EMAIL_PURPOSES:
-        abort(400, "操作不正確。")
+
+        abort(
+            400,
+            "操作不正確。"
+        )
 
     email = normalize_email(
-        request.form.get("email", "")
+        request.form.get(
+            "email",
+            ""
+        )
     )
 
     link_uid = None
 
+    # ========================================================
+    # EXISTING USER EMAIL LINKING
+    # ========================================================
+
     if purpose == "link":
+
         current = require_user()
 
         if is_admin(current):
+
             abort(
                 403,
                 "管理員帳戶請使用獨立管理設定。"
             )
 
         if current["email"]:
-            abort(400, "此帳戶已綁定電郵。")
+
+            abort(
+                400,
+                "此帳戶已綁定電郵。"
+            )
 
         password = request.form.get(
-            "current_password", ""
+            "current_password",
+            ""
         )
 
         if not check_password_hash(
             current["pwd"],
             password
         ):
-            abort(400, "目前密碼不正確。")
+
+            abort(
+                400,
+                "目前密碼不正確。"
+            )
 
         link_uid = current["id"]
 
     elif user():
+
         abort(
             400,
             "請先登出目前帳戶。"
         )
+
+    # ========================================================
+    # AUTOMATIC EMAIL REQUEST
+    # ========================================================
 
     create_email_challenge(
         email,
@@ -3994,14 +4422,19 @@ def request_email_code():
         link_uid
     )
 
+    # Keep the public message generic to protect account
+    # privacy, even when an account is not eligible.
+
     flash(
-        "如電郵地址符合要求，系統將發送六位數驗證碼。"
-        "請同時檢查垃圾郵件。"
+        "如電郵地址符合要求，系統會自動發送六位數驗證碼。"
+        "請檢查收件箱及垃圾郵件。"
+        "如未收到，請等待60秒後再試。"
     )
 
-    return redirect("/email/verify", 303)
-
-
+    return redirect(
+        "/email/verify",
+        303
+    )
 # ============================================================
 # FORGOT PASSWORD PAGE
 # ============================================================
