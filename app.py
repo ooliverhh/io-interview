@@ -154,18 +154,47 @@ FILE_LIMIT = 15 * 1024 * 1024
 # ============================================================
 # EMAIL VERIFICATION CONFIGURATION
 # ============================================================
+# ============================================================
+# GOOGLE GMAIL API CONFIGURATION
+# ============================================================
 
-RESEND_API_KEY = os.getenv(
-    "RESEND_API_KEY", ""
+GOOGLE_CLIENT_ID = os.getenv(
+    "GOOGLE_CLIENT_ID", ""
 ).strip()
 
-EMAIL_FROM = os.getenv(
-    "EMAIL_FROM", ""
+GOOGLE_CLIENT_SECRET = os.getenv(
+    "GOOGLE_CLIENT_SECRET", ""
 ).strip()
 
-EMAIL_ENABLED = bool(
-    RESEND_API_KEY and EMAIL_FROM
-)
+GOOGLE_REFRESH_TOKEN = os.getenv(
+    "GOOGLE_REFRESH_TOKEN", ""
+).strip()
+
+GMAIL_SENDER = os.getenv(
+    "GMAIL_SENDER", ""
+).strip()
+
+GMAIL_SCOPES = [
+    "https://www.googleapis.com/auth/gmail.send"
+]
+
+EMAIL_ENABLED = all([
+    GOOGLE_CLIENT_ID,
+    GOOGLE_CLIENT_SECRET,
+    GOOGLE_REFRESH_TOKEN,
+    GMAIL_SENDER,
+])
+
+if EMAIL_ENABLED:
+    print(
+        "[EMAIL] Gmail API configuration present.",
+        flush=True
+    )
+else:
+    print(
+        "[EMAIL] Gmail API configuration incomplete.",
+        flush=True
+    )
 
 # Verification code expires after 10 minutes
 EMAIL_CODE_EXPIRY = 600
