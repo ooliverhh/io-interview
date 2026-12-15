@@ -1,4 +1,6 @@
-# io-interview
+# ============================================================
+# IO INTERVIEW — FIXED APP
+# ============================================================
 
 # ============================================================
 # IMPORTS
@@ -26,28 +28,12 @@ from email.utils import formataddr
 from email.policy import SMTP
 
 from google.oauth2.credentials import Credentials
+from google.auth.transport.requests import AuthorizedSession
+from google.auth.exceptions import RefreshError, TransportError
 
-from google.auth.transport.requests import (
-    AuthorizedSession,
-)
+from email_validator import validate_email, EmailNotValidError
 
-from google.auth.exceptions import (
-    RefreshError,
-    TransportError,
-)
-
-from email_validator import (
-    validate_email,
-    EmailNotValidError,
-)
-
-from datetime import (
-    date,
-    datetime,
-    timedelta,
-    timezone,
-)
-
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import stripe
@@ -66,10 +52,7 @@ from flask import (
     flash,
 )
 
-from werkzeug.security import (
-    generate_password_hash,
-    check_password_hash,
-)
+from werkzeug.security import generate_password_hash, check_password_hash
 
 
 # ============================================================
@@ -78,29 +61,11 @@ from werkzeug.security import (
 
 ROOT = Path(__file__).resolve().parent
 
-DATA_DIR = Path(
-    os.getenv(
-        "DATA_DIR",
-        str(ROOT)
-    )
-).resolve()
+DATA_DIR = Path(os.getenv("DATA_DIR", str(ROOT))).resolve()
+DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-DATA_DIR.mkdir(
-    parents=True,
-    exist_ok=True
-)
-
-DB = Path(
-    os.getenv(
-        "DB_PATH",
-        str(DATA_DIR / "shop.sqlite3")
-    )
-).resolve()
-
-DB.parent.mkdir(
-    parents=True,
-    exist_ok=True
-)
+DB = Path(os.getenv("DB_PATH", str(DATA_DIR / "shop.sqlite3"))).resolve()
+DB.parent.mkdir(parents=True, exist_ok=True)
 
 
 # ============================================================
@@ -108,128 +73,343 @@ DB.parent.mkdir(
 # ============================================================
 
 AUDIO_DIR = DATA_DIR / "audio"
-
 PROOF_DIR = DATA_DIR / "proofs"
-
 QR_DIR = DATA_DIR / "qr"
-
 VIDEO_DIR = DATA_DIR / "videos"
-
 BACKUP_DIR = DATA_DIR / "backups"
-
 EXTRA = ROOT / "extra_questions.json"
 
-for directory in (
-    AUDIO_DIR,
-    PROOF_DIR,
-    QR_DIR,
-    VIDEO_DIR,
-    BACKUP_DIR,
-):
-
-    directory.mkdir(
-        parents=True,
-        exist_ok=True
-    )
+for directory in (AUDIO_DIR, PROOF_DIR, QR_DIR, VIDEO_DIR, BACKUP_DIR):
+    directory.mkdir(parents=True, exist_ok=True)
 
 
 # ============================================================
 # WEBSITE SETTINGS
 # ============================================================
 
-BASE = os.getenv(
-    "BASE_URL",
-    "http://127.0.0.1:5000"
-).strip().rstrip("/")
-
-HK = timezone(
-    timedelta(hours=8)
-)
-
-# HK$99.00
-PRICE = 9900
+BASE = os.getenv("BASE_URL", "http://127.0.0.1:5000").strip().rstrip("/")
+HK = timezone(timedelta(hours=8))
+PRICE = 9900  # HK$99.00
 
 
 # ============================================================
 # ADMINISTRATOR CONFIGURATION
 # ============================================================
 
-ADMIN_USER = os.getenv(
-    "ADMIN_USER",
-    "admin"
-).strip().casefold()
-
-ADMIN_PASSWORD = os.getenv(
-    "ADMIN_PASSWORD",
-    ""
-)
+ADMIN_USER = os.getenv("ADMIN_USER", "admin").strip().casefold()
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
 
 
 # ============================================================
-# AI QUESTION GENERATION CONFIGURATION
+# AI QUESTION GENERATION
 # ============================================================
 
-OPENAI_API_KEY = os.getenv(
-    "OPENAI_API_KEY",
-    ""
-).strip()
-
-OPENAI_MODEL = os.getenv(
-    "OPENAI_MODEL",
-    "gpt-4o-mini"
-).strip()
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
+OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip()
 
 
 # ============================================================
-# STRIPE PAYMENT CONFIGURATION
+# STRIPE PAYMENT
 # ============================================================
 
-STRIPE_KEY = os.getenv(
-    "STRIPE_SECRET_KEY",
-    ""
-).strip()
-
-WEBHOOK_SECRET = os.getenv(
-    "STRIPE_WEBHOOK_SECRET",
-    ""
-).strip()
-
-STRIPE_ENABLED = bool(
-    STRIPE_KEY and WEBHOOK_SECRET
-)
+STRIPE_KEY = os.getenv("STRIPE_SECRET_KEY", "").strip()
+WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "").strip()
+STRIPE_ENABLED = bool(STRIPE_KEY and WEBHOOK_SECRET)
 
 stripe.api_key = STRIPE_KEY
-
-LIVE = STRIPE_KEY.startswith(
-    "sk_live_"
-)
+LIVE = STRIPE_KEY.startswith("sk_live_")
 
 if LIVE and not BASE.startswith("https://"):
+    raise RuntimeError("Live Stripe payments require HTTPS BASE_URL.")
 
-    raise RuntimeError(
-        "Live Stripe payments require HTTPS BASE_URL."
-    )
 
 # ============================================================
-# PRIVACY POLICY
+# APPLICATION SECRET
 # ============================================================
 
-@app.route("/privacy")
-def privacy():
+APP_SECRET = os.getenv("APP_SECRET", "")
 
-    return render_template_string(
-        PRIVACY_TEMPLATE,
-        support_email=get_support_email(),
-        support_hours=setting("support_hours"),
-        support_response_time=setting(
-            "support_response_time"
-        ),
-        updated=setting(
-            "privacy_updated",
-            "2026-01-01"
-        ),
+if len(APP_SECRET) < 32:
+    raise RuntimeError("APP_SECRET must contain at least 32 characters.")
+
+
+# ============================================================
+# GOOGLE GMAIL API CONFIGURATION
+# ============================================================
+
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
+GOOGLE_REFRESH_TOKEN = os.getenv("GOOGLE_REFRESH_TOKEN", "").strip()
+GMAIL_SENDER = os.getenv("GMAIL_SENDER", "").strip()
+
+
+# ============================================================
+# GMAIL API ENDPOINTS
+# ============================================================
+
+GMAIL_SCOPES = ["https://www.googleapis.com/auth/gmail.send"]
+GMAIL_TOKEN_URI = "https://oauth2.googleapis.com/token"
+GMAIL_SEND_ENDPOINT = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"
+GMAIL_TIMEOUT = 15
+GMAIL_DISPLAY_NAME = "IO 面試練習室"
+
+
+# ============================================================
+# ADMIN EMAIL CONFIGURATION
+# ============================================================
+
+ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "").strip() or GMAIL_SENDER
+
+PAYMENT_EMAIL_ENABLED = os.getenv("PAYMENT_EMAIL_ENABLED", "true").strip().lower() in (
+    "true", "1", "yes", "on"
+)
+
+FPS_UPLOAD_EMAIL_ENABLED = os.getenv("FPS_UPLOAD_EMAIL_ENABLED", "true").strip().lower() in (
+    "true", "1", "yes", "on"
+)
+
+PAYMENT_EMAIL_EXECUTOR = ThreadPoolExecutor(
+    max_workers=2, thread_name_prefix="payment-email"
+)
+
+
+# ============================================================
+# SUPPORT EMAIL CONFIGURATION
+# ============================================================
+
+SUPPORT_EMAIL = (
+    os.getenv("SUPPORT_EMAIL", "admin@dsinterviewroom.com").strip()
+    or "admin@dsinterviewroom.com"
+)
+
+try:
+    SUPPORT_EMAIL = validate_email(
+        SUPPORT_EMAIL, check_deliverability=False, allow_smtputf8=False
+    ).normalized
+    print(f"[SUPPORT EMAIL] Support contact: {SUPPORT_EMAIL}", flush=True)
+except EmailNotValidError:
+    print("[SUPPORT EMAIL ERROR] Invalid support email address.", flush=True)
+    SUPPORT_EMAIL = "admin@dsinterviewroom.com"
+
+
+# ============================================================
+# ADMIN EMAIL VALIDATION
+# ============================================================
+
+if ADMIN_EMAIL:
+    try:
+        ADMIN_EMAIL = validate_email(
+            ADMIN_EMAIL, check_deliverability=False, allow_smtputf8=False
+        ).normalized
+        print("[PAYMENT EMAIL] Admin email configured.", flush=True)
+    except EmailNotValidError:
+        print("[PAYMENT EMAIL ERROR] Invalid administrator email address.", flush=True)
+        ADMIN_EMAIL = ""
+else:
+    print("[PAYMENT EMAIL ERROR] Administrator email not configured.", flush=True)
+
+
+# ============================================================
+# GMAIL CONFIGURATION VALIDATION
+# ============================================================
+
+EMAIL_CONFIG = {
+    "GOOGLE_CLIENT_ID": GOOGLE_CLIENT_ID,
+    "GOOGLE_CLIENT_SECRET": GOOGLE_CLIENT_SECRET,
+    "GOOGLE_REFRESH_TOKEN": GOOGLE_REFRESH_TOKEN,
+    "GMAIL_SENDER": GMAIL_SENDER,
+}
+
+MISSING_EMAIL_CONFIG = [name for name, value in EMAIL_CONFIG.items() if not value]
+EMAIL_ENABLED = not MISSING_EMAIL_CONFIG
+
+GMAIL_SENDER_VALID = False
+if GMAIL_SENDER:
+    try:
+        sender_result = validate_email(
+            GMAIL_SENDER, check_deliverability=False, allow_smtputf8=False
+        )
+        GMAIL_SENDER = sender_result.normalized
+        GMAIL_SENDER_VALID = True
+    except EmailNotValidError:
+        GMAIL_SENDER_VALID = False
+        EMAIL_ENABLED = False
+
+
+# ============================================================
+# EMAIL VERIFICATION SETTINGS
+# ============================================================
+
+EMAIL_CODE_EXPIRY = 600
+EMAIL_CODE_COOLDOWN = 60
+EMAIL_MAX_ATTEMPTS = 5
+EMAIL_HOURLY_LIMIT = 5
+EMAIL_GLOBAL_HOURLY_LIMIT = 100
+
+
+# ============================================================
+# EMAIL SERVICE STARTUP DIAGNOSTICS
+# ============================================================
+
+print("=" * 60, flush=True)
+print("[SYSTEM] IO Interview application starting.", flush=True)
+
+if EMAIL_ENABLED:
+    print("[EMAIL] Gmail configuration present.", flush=True)
+    print("[EMAIL] Automatic verification service enabled.", flush=True)
+    print("[EMAIL] Registration verification enabled.", flush=True)
+    print("[EMAIL] Password reset verification enabled.", flush=True)
+    print("[EMAIL] Existing account email linking enabled.", flush=True)
+    print("[EMAIL] Gmail authorization will be checked during email submission.", flush=True)
+else:
+    print("[EMAIL ERROR] Gmail service is disabled.", flush=True)
+    if MISSING_EMAIL_CONFIG:
+        print("[EMAIL ERROR] Missing environment variables: " + ", ".join(MISSING_EMAIL_CONFIG), flush=True)
+    if GMAIL_SENDER and not GMAIL_SENDER_VALID:
+        print("[EMAIL ERROR] GMAIL_SENDER format is invalid.", flush=True)
+
+print(f"[EMAIL] Verification expiry: {EMAIL_CODE_EXPIRY // 60} minutes.", flush=True)
+print(f"[EMAIL] Request cooldown: {EMAIL_CODE_COOLDOWN} seconds.", flush=True)
+print("=" * 60, flush=True)
+
+
+# ============================================================
+# INTERVIEW PLAN
+# ============================================================
+
+PLAN = [
+    ("intro", "自我介紹", 1, 180),
+    ("personal", "個人題", 2, 120),
+    ("situation", "情景題", 2, 240),
+    ("news", "時事題", 1, 240),
+    ("department", "部門題", 2, 180),
+    ("national", "國情題", 1, 180),
+]
+
+TOTAL = sum(count * seconds for _, _, count, seconds in PLAN)
+QUESTION_COUNT = sum(count for _, _, count, _ in PLAN)
+SECTIONS = {key: label for key, label, _, _ in PLAN}
+
+
+# ============================================================
+# FLASK APPLICATION  (MUST COME BEFORE ANY @app DECORATOR)
+# ============================================================
+
+app = Flask(__name__, static_folder=None)
+
+app.config.update(
+    SECRET_KEY=APP_SECRET,
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=BASE.startswith("https://"),
+    MAX_CONTENT_LENGTH=105 * 1024 * 1024,
+)
+
+
+# ============================================================
+# FILE UPLOAD LIMITS
+# ============================================================
+
+VIDEO_LIMIT = 100 * 1024 * 1024
+FILE_LIMIT = 15 * 1024 * 1024
+
+
+# ============================================================
+# CONTEXT PROCESSOR  (after app exists)
+# ============================================================
+
+@app.context_processor
+def inject_support_email():
+    return {
+        "support_email": SUPPORT_EMAIL,
+        "current_year": datetime.now(HK).year,
+        "support_hours": setting("support_hours"),
+        "support_response_time": setting("support_response_time"),
+    }
+
+
+# ============================================================
+# DATABASE
+# ============================================================
+
+def db():
+    if "db" not in g:
+        g.db = sqlite3.connect(DB, timeout=30)
+        g.db.row_factory = sqlite3.Row
+        g.db.execute("PRAGMA foreign_keys=ON")
+        g.db.execute("PRAGMA busy_timeout=30000")
+    return g.db
+
+
+@app.teardown_appcontext
+def close_db(error=None):
+    connection = g.pop("db", None)
+    if connection is not None:
+        connection.close()
+
+
+def one(sql, args=()):
+    return db().execute(sql, args).fetchone()
+
+
+def all_rows(sql, args=()):
+    return db().execute(sql, args).fetchall()
+
+
+# ============================================================
+# SETTINGS HELPERS
+# ============================================================
+
+def setting(key, default=""):
+    row = one("SELECT value FROM settings WHERE key=?", (key,))
+    return row["value"] if row else default
+
+
+def save_setting(key, value):
+    db().execute(
+        """
+        INSERT INTO settings(key,value) VALUES (?,?)
+        ON CONFLICT(key) DO UPDATE SET value=excluded.value
+        """,
+        (key, str(value)),
     )
-    # ============================================================
+
+
+def get_support_email():
+    configured = setting("support_email", "").strip()
+    if configured:
+        try:
+            return validate_email(
+                configured, check_deliverability=False, allow_smtputf8=False
+            ).normalized
+        except EmailNotValidError:
+            pass
+    return SUPPORT_EMAIL
+
+
+# ============================================================
+# JSON ENCODING
+# ============================================================
+
+def encode(value):
+    return json.dumps(value, ensure_ascii=False)
+
+
+def parse_follow(raw):
+    if isinstance(raw, list):
+        return [str(x).strip() for x in raw if str(x).strip()]
+    if not raw:
+        return []
+    try:
+        parsed = json.loads(raw)
+        if isinstance(parsed, list):
+            return [str(x).strip() for x in parsed if str(x).strip()]
+    except (ValueError, TypeError):
+        pass
+    return [line.strip() for line in str(raw).splitlines() if line.strip()]
+
+
+# ============================================================
 # PRIVACY POLICY TEMPLATE
 # ============================================================
 
@@ -241,82 +421,41 @@ PRIVACY_TEMPLATE = """
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>私隱政策 · IO 面試練習室</title>
 <style>
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
-                 "PingFang HK", "Microsoft JhengHei", sans-serif;
-    line-height: 1.7;
-    color: #1f2937;
-    background: #f8fafc;
-    margin: 0;
-    padding: 0;
-  }
-  .wrap {
-    max-width: 820px;
-    margin: 0 auto;
-    padding: 40px 20px 80px;
-  }
-  .card {
-    background: #ffffff;
-    border-radius: 12px;
-    padding: 32px 28px;
-    box-shadow: 0 2px 12px rgba(0,0,0,.06);
-  }
-  h1 {
-    font-size: 1.75rem;
-    margin: 0 0 8px;
-    color: #0f172a;
-  }
-  .updated {
-    color: #64748b;
-    font-size: .9rem;
-    margin-bottom: 28px;
-  }
-  h2 {
-    font-size: 1.15rem;
-    margin: 32px 0 10px;
-    color: #0f172a;
-    border-bottom: 1px solid #e2e8f0;
-    padding-bottom: 6px;
-  }
-  p, li { margin: 8px 0; }
-  ul { padding-left: 22px; }
-  a { color: #2563eb; }
-  .contact-box {
-    background: #f1f5f9;
-    border-left: 4px solid #2563eb;
-    padding: 16px 18px;
-    border-radius: 6px;
-    margin-top: 12px;
-  }
-  .contact-box p { margin: 4px 0; }
-  .back {
-    display: inline-block;
-    margin-top: 32px;
-    color: #2563eb;
-    text-decoration: none;
-  }
-  .back:hover { text-decoration: underline; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+         "PingFang HK", "Microsoft JhengHei", sans-serif;
+         line-height: 1.7; color:#1f2937; background:#f8fafc; margin:0; padding:0; }
+  .wrap { max-width:820px; margin:0 auto; padding:40px 20px 80px; }
+  .card { background:#fff; border-radius:12px; padding:32px 28px;
+          box-shadow:0 2px 12px rgba(0,0,0,.06); }
+  h1 { font-size:1.75rem; margin:0 0 8px; color:#0f172a; }
+  .updated { color:#64748b; font-size:.9rem; margin-bottom:28px; }
+  h2 { font-size:1.15rem; margin:32px 0 10px; color:#0f172a;
+       border-bottom:1px solid #e2e8f0; padding-bottom:6px; }
+  p, li { margin:8px 0; }
+  ul { padding-left:22px; }
+  a { color:#2563eb; }
+  .contact-box { background:#f1f5f9; border-left:4px solid #2563eb;
+                 padding:16px 18px; border-radius:6px; margin-top:12px; }
+  .contact-box p { margin:4px 0; }
+  .back { display:inline-block; margin-top:32px; color:#2563eb;
+          text-decoration:none; }
+  .back:hover { text-decoration:underline; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="card">
-
     <h1>私隱政策</h1>
     <p class="updated">最後更新：{{ updated }}</p>
 
-    <p>
-      本私隱政策說明「IO 面試練習室」（下稱「本網站」）
-      如何收集、使用、儲存及保護你的個人資料。
-      使用本網站即表示你同意本政策所述做法。
-    </p>
+    <p>本私隱政策說明「IO 面試練習室」（下稱「本網站」）如何收集、使用、儲存及保護你的個人資料。使用本網站即表示你同意本政策所述做法。</p>
 
     <h2>1. 我們收集的資料</h2>
     <ul>
       <li><strong>帳戶資料：</strong>姓名、電郵地址、密碼（以雜湊形式儲存）。</li>
       <li><strong>使用資料：</strong>練習紀錄、作答文字、錄音檔案、評分及評語。</li>
-      <li><strong>付款資料：</strong>付款證明檔案、金額、備註（如你使用轉數快或 Stripe）。</li>
-      <li><strong>技術資料：</strong>IP 地址、瀏覽器類型、存取時間（用於安全及防止濫用）。</li>
+      <li><strong>付款資料：</strong>付款證明檔案、金額、備註。</li>
+      <li><strong>技術資料：</strong>IP 地址、瀏覽器類型、存取時間。</li>
     </ul>
 
     <h2>2. 我們如何使用你的資料</h2>
@@ -350,9 +489,7 @@ PRIVACY_TEMPLATE = """
       <li>撤回同意（可能影響服務提供）。</li>
       <li>要求我們說明資料使用方式。</li>
     </ul>
-    <p>
-      如需行使上述權利，請透過下方支援電郵聯絡我們。
-    </p>
+    <p>如需行使上述權利，請透過下方支援電郵聯絡我們。</p>
 
     <h2>6. 資料保留</h2>
     <ul>
@@ -362,22 +499,13 @@ PRIVACY_TEMPLATE = """
     </ul>
 
     <h2>7. Cookies</h2>
-    <p>
-      本網站使用必要的 session cookie 維持登入狀態。
-      我們不使用第三方廣告 cookie。
-    </p>
+    <p>本網站使用必要的 session cookie 維持登入狀態。我們不使用第三方廣告 cookie。</p>
 
     <h2>8. 兒童私隱</h2>
-    <p>
-      本網站不針對 16 歲以下人士。如你認為我們無意中收集了
-      兒童資料，請聯絡我們刪除。
-    </p>
+    <p>本網站不針對 16 歲以下人士。如你認為我們無意中收集了兒童資料，請聯絡我們刪除。</p>
 
     <h2>9. 政策更新</h2>
-    <p>
-      我們可能不時更新本政策。更新後會在本頁顯示最新日期。
-      重大變更會透過網站公告或電郵通知。
-    </p>
+    <p>我們可能不時更新本政策。更新後會在本頁顯示最新日期。重大變更會透過網站公告或電郵通知。</p>
 
     <h2>10. 聯絡我們</h2>
     <div class="contact-box">
@@ -397,394 +525,188 @@ PRIVACY_TEMPLATE = """
     </div>
 
     <a class="back" href="/">← 返回首頁</a>
-
   </div>
 </div>
 </body>
 </html>
 """
 
-# ============================================================
-# SUPPORT EMAIL (shown on website)
-# ============================================================
 
-SUPPORT_EMAIL = "admin@dsinterviewroom.com"
-
-print(
-    f"[SUPPORT] Public support email: {SUPPORT_EMAIL}",
-    flush=True
-)
 # ============================================================
-# MAKE SUPPORT EMAIL AVAILABLE TO ALL TEMPLATES
+# PRIVACY ROUTE
 # ============================================================
 
-@app.context_processor
-def inject_support_email():
+@app.route("/privacy")
+def privacy():
+    return render_template_string(
+        PRIVACY_TEMPLATE,
+        support_email=get_support_email(),
+        support_hours=setting("support_hours"),
+        support_response_time=setting("support_response_time"),
+        updated=setting("privacy_updated", "2026-01-01"),
+    )
 
-    return {
-        "support_email": SUPPORT_EMAIL,
+
+# ============================================================
+# HEALTH CHECK (useful for Render)
+# ============================================================
+
+@app.route("/healthz")
+def healthz():
+    return "ok", 200
+
+
+# ============================================================
+# DATABASE INITIALIZATION
+# ============================================================
+
+REPAIR_KEY = "migration_free_trial_repair_v2"
+
+
+def initialize_database():
+    conn = db()
+
+    conn.executescript("""
+    CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY,
+        name TEXT UNIQUE NOT NULL,
+        pwd TEXT NOT NULL,
+        trial_used INTEGER NOT NULL DEFAULT 0
+    );
+
+    CREATE TABLE IF NOT EXISTS orders (
+        ref TEXT PRIMARY KEY,
+        uid INTEGER NOT NULL REFERENCES users(id),
+        amount INTEGER NOT NULL,
+        paid INTEGER NOT NULL DEFAULT 0,
+        checkout TEXT UNIQUE
+    );
+
+    CREATE TABLE IF NOT EXISTS runs (
+        uid INTEGER PRIMARY KEY REFERENCES users(id),
+        start REAL NOT NULL,
+        cards TEXT NOT NULL,
+        finished INTEGER NOT NULL DEFAULT 0,
+        is_trial INTEGER NOT NULL DEFAULT 0,
+        skipped TEXT NOT NULL DEFAULT '[]',
+        time_offset REAL NOT NULL DEFAULT 0
+    );
+
+    CREATE TABLE IF NOT EXISTS questions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        section TEXT NOT NULL,
+        question TEXT NOT NULL,
+        answer TEXT NOT NULL,
+        follow TEXT NOT NULL DEFAULT '[]',
+        framework TEXT NOT NULL DEFAULT '',
+        published TEXT NOT NULL DEFAULT '',
+        source TEXT NOT NULL DEFAULT '',
+        enabled INTEGER NOT NULL DEFAULT 1
+    );
+
+    CREATE TABLE IF NOT EXISTS responses (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        uid INTEGER NOT NULL REFERENCES users(id),
+        run_start REAL NOT NULL,
+        card_idx INTEGER NOT NULL,
+        text TEXT NOT NULL DEFAULT '',
+        audio_file TEXT NOT NULL DEFAULT '',
+        updated REAL NOT NULL,
+        score INTEGER,
+        comment TEXT NOT NULL DEFAULT '',
+        scored_by INTEGER REFERENCES users(id),
+        scored_at REAL,
+        question_text TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE UNIQUE INDEX IF NOT EXISTS resp_key
+    ON responses(uid, run_start, card_idx);
+
+    CREATE TABLE IF NOT EXISTS payment_proofs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        uid INTEGER NOT NULL REFERENCES users(id),
+        filename TEXT NOT NULL,
+        original_name TEXT NOT NULL DEFAULT '',
+        mime TEXT NOT NULL DEFAULT '',
+        amount INTEGER NOT NULL DEFAULT 0,
+        note TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'pending',
+        created REAL NOT NULL,
+        reviewed_by INTEGER REFERENCES users(id),
+        reviewed_at REAL
+    );
+
+    CREATE TABLE IF NOT EXISTS settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL DEFAULT ''
+    );
+    """)
+
+    migrations = {
+        "users": {"trial_used": "INTEGER NOT NULL DEFAULT 0"},
+        "runs": {
+            "is_trial": "INTEGER NOT NULL DEFAULT 0",
+            "skipped": "TEXT NOT NULL DEFAULT '[]'",
+            "time_offset": "REAL NOT NULL DEFAULT 0",
+        },
+        "questions": {
+            "framework": "TEXT NOT NULL DEFAULT ''",
+            "published": "TEXT NOT NULL DEFAULT ''",
+            "source": "TEXT NOT NULL DEFAULT ''",
+            "enabled": "INTEGER NOT NULL DEFAULT 1",
+        },
+        "responses": {
+            "score": "INTEGER",
+            "comment": "TEXT NOT NULL DEFAULT ''",
+            "scored_by": "INTEGER REFERENCES users(id)",
+            "scored_at": "REAL",
+            "question_text": "TEXT NOT NULL DEFAULT ''",
+        },
     }
 
-# ============================================================
-# APPLICATION SECRET
-# ============================================================
+    with conn:
+        conn.execute("BEGIN IMMEDIATE")
 
-APP_SECRET = os.getenv(
-    "APP_SECRET",
-    ""
-)
+        for table, fields in migrations.items():
+            columns = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+            for column, definition in fields.items():
+                if column not in columns:
+                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
-if len(APP_SECRET) < 32:
+        defaults = {
+            "payment_instructions": "請先由管理員設定轉數快收款資料。",
+            "payment_qr": "",
+            "demo_video": "",
+            "demo_title": "模擬面試示範影片",
+            "demo_description": "觀看示範，了解模擬面試流程及作答方法。",
+            "support_email": "",
+            "support_hours": "星期一至五 10:00–18:00（香港時間）",
+            "support_response_time": "一般於 1–2 個工作日內回覆。",
+            "privacy_updated": "2026-01-01",
+        }
 
-    raise RuntimeError(
-        "APP_SECRET must contain at least 32 characters."
-    )
-
-
-# ============================================================
-# FLASK APPLICATION
-# ============================================================
-
-app = Flask(
-    __name__,
-    static_folder=None
-)
-
-app.config.update(
-
-    SECRET_KEY=APP_SECRET,
-
-    SESSION_COOKIE_HTTPONLY=True,
-
-    SESSION_COOKIE_SAMESITE="Lax",
-
-    SESSION_COOKIE_SECURE=BASE.startswith(
-        "https://"
-    ),
-
-    MAX_CONTENT_LENGTH=105 * 1024 * 1024,
-
-)
+        for key, value in defaults.items():
+            conn.execute(
+                "INSERT OR IGNORE INTO settings(key,value) VALUES (?,?)",
+                (key, value),
+            )
 
 
 # ============================================================
-# FILE UPLOAD LIMITS
+# ENTRYPOINT
 # ============================================================
 
-# Maximum demonstration video: 100MB
-
-VIDEO_LIMIT = 100 * 1024 * 1024
-
-# Maximum audio and payment proof file: 15MB
-
-FILE_LIMIT = 15 * 1024 * 1024
-
-
-# ============================================================
-# GOOGLE GMAIL API CONFIGURATION
-# ============================================================
-
-GOOGLE_CLIENT_ID = os.getenv(
-    "GOOGLE_CLIENT_ID",
-    ""
-).strip()
-
-GOOGLE_CLIENT_SECRET = os.getenv(
-    "GOOGLE_CLIENT_SECRET",
-    ""
-).strip()
-
-GOOGLE_REFRESH_TOKEN = os.getenv(
-    "GOOGLE_REFRESH_TOKEN",
-    ""
-).strip()
-
-GMAIL_SENDER = os.getenv(
-    "GMAIL_SENDER",
-    ""
-).strip()
-
-
-# ============================================================
-# GMAIL API ENDPOINTS
-# ============================================================
-
-GMAIL_SCOPES = [
-    "https://www.googleapis.com/auth/gmail.send"
-]
-
-GMAIL_TOKEN_URI = (
-    "https://oauth2.googleapis.com/token"
-)
-
-GMAIL_SEND_ENDPOINT = (
-    "https://gmail.googleapis.com/"
-    "gmail/v1/users/me/messages/send"
-)
-
-GMAIL_TIMEOUT = 15
-
-GMAIL_DISPLAY_NAME = "IO 面試練習室"
-
-# ============================================================
-# ADMIN PAYMENT EMAIL CONFIGURATION
-# ============================================================
-
-ADMIN_EMAIL = (
-    os.getenv(
-        "ADMIN_EMAIL",
-        ""
-    ).strip()
-    or GMAIL_SENDER
-)
-
-# Enable or disable payment notification emails.
-
-PAYMENT_EMAIL_ENABLED = os.getenv(
-    "PAYMENT_EMAIL_ENABLED",
-    "true"
-).strip().lower() in (
-    "true",
-    "1",
-    "yes",
-    "on"
-)
-
-# Notify administrator when FPS proof is uploaded.
-
-FPS_UPLOAD_EMAIL_ENABLED = os.getenv(
-    "FPS_UPLOAD_EMAIL_ENABLED",
-    "true"
-).strip().lower() in (
-    "true",
-    "1",
-    "yes",
-    "on"
-)
-
-# Background email processing.
-
-PAYMENT_EMAIL_EXECUTOR = ThreadPoolExecutor(
-    max_workers=2,
-    thread_name_prefix="payment-email"
-)
-
-# ============================================================
-# SUPPORT EMAIL CONFIGURATION
-# ============================================================
-
-SUPPORT_EMAIL = (
-    os.getenv(
-        "SUPPORT_EMAIL",
-        "admin@dsinterviewroom.com"
-    ).strip()
-    or "admin@dsinterviewroom.com"
-)
-
-# Validate the support email.
-
+# Initialize the database at import time so Gunicorn workers
+# have tables ready on first request.
 try:
+    with app.app_context():
+        initialize_database()
+except Exception as exc:
+    print(f"[DB INIT ERROR] {exc}", flush=True)
 
-    SUPPORT_EMAIL = validate_email(
-        SUPPORT_EMAIL,
-        check_deliverability=False,
-        allow_smtputf8=False
-    ).normalized
 
-    print(
-        f"[SUPPORT EMAIL] Support contact: {SUPPORT_EMAIL}",
-        flush=True
-    )
-
-except EmailNotValidError:
-
-    print(
-        "[SUPPORT EMAIL ERROR] "
-        "Invalid support email address.",
-        flush=True
-    )
-
-    SUPPORT_EMAIL = "admin@dsinterviewroom.com"
-    
-# ============================================================
-# ADMIN EMAIL VALIDATION
-# ============================================================
-
-if ADMIN_EMAIL:
-
-    try:
-
-        ADMIN_EMAIL = validate_email(
-            ADMIN_EMAIL,
-            check_deliverability=False,
-            allow_smtputf8=False
-        ).normalized
-
-        print(
-            "[PAYMENT EMAIL] Admin email configured.",
-            flush=True
-        )
-
-    except EmailNotValidError:
-
-        print(
-            "[PAYMENT EMAIL ERROR] "
-            "Invalid administrator email address.",
-            flush=True
-        )
-
-        ADMIN_EMAIL = ""
-
-else:
-
-    print(
-        "[PAYMENT EMAIL ERROR] "
-        "Administrator email not configured.",
-        flush=True
-    )
-# ============================================================
-# GMAIL CONFIGURATION VALIDATION
-# ============================================================
-
-EMAIL_CONFIG = {
-
-    "GOOGLE_CLIENT_ID":
-        GOOGLE_CLIENT_ID,
-
-    "GOOGLE_CLIENT_SECRET":
-        GOOGLE_CLIENT_SECRET,
-
-    "GOOGLE_REFRESH_TOKEN":
-        GOOGLE_REFRESH_TOKEN,
-
-    "GMAIL_SENDER":
-        GMAIL_SENDER,
-
-}
-
-MISSING_EMAIL_CONFIG = [
-
-    name
-
-    for name, value in EMAIL_CONFIG.items()
-
-    if not value
-
-]
-
-EMAIL_ENABLED = not MISSING_EMAIL_CONFIG
-
-GMAIL_SENDER_VALID = False
-
-if GMAIL_SENDER:
-
-    try:
-
-        sender_result = validate_email(
-            GMAIL_SENDER,
-            check_deliverability=False,
-            allow_smtputf8=False
-        )
-
-        GMAIL_SENDER = sender_result.normalized
-
-        GMAIL_SENDER_VALID = True
-
-    except EmailNotValidError:
-
-        GMAIL_SENDER_VALID = False
-
-        EMAIL_ENABLED = False
-
-# ============================================================
-# PAYMENT EMAIL STARTUP DIAGNOSTICS
-# ============================================================
-
-print(
-    "=" * 60,
-    flush=True
-)
-
-print(
-    "[PAYMENT EMAIL] Starting notification diagnostics.",
-    flush=True
-)
-
-print(
-    f"[PAYMENT EMAIL] Gmail enabled: {EMAIL_ENABLED}",
-    flush=True
-)
-
-print(
-    f"[PAYMENT EMAIL] Admin address configured: "
-    f"{bool(ADMIN_EMAIL)}",
-    flush=True
-)
-
-print(
-    f"[PAYMENT EMAIL] Payment notification enabled: "
-    f"{PAYMENT_EMAIL_ENABLED}",
-    flush=True
-)
-
-print(
-    f"[PAYMENT EMAIL] FPS upload notification enabled: "
-    f"{FPS_UPLOAD_EMAIL_ENABLED}",
-    flush=True
-)
-
-print(
-    f"[PAYMENT EMAIL] Using Gmail sender as recipient: "
-    f"{bool(ADMIN_EMAIL and ADMIN_EMAIL == GMAIL_SENDER)}",
-    flush=True
-)
-
-if (
-    EMAIL_ENABLED
-    and ADMIN_EMAIL
-    and PAYMENT_EMAIL_ENABLED
-):
-
-    print(
-        "[PAYMENT EMAIL] Configuration checks passed.",
-        flush=True
-    )
-
-else:
-
-    print(
-        "[PAYMENT EMAIL ERROR] Payment notification "
-        "configuration is incomplete or disabled.",
-        flush=True
-    )
-
-print(
-    "=" * 60,
-    flush=True
-)
-# ============================================================
-# EMAIL VERIFICATION SETTINGS
-# ============================================================
-
-# Verification code expires after 10 minutes.
-
-EMAIL_CODE_EXPIRY = 600
-
-# Users must wait 60 seconds before requesting another code.
-
-EMAIL_CODE_COOLDOWN = 60
-
-# Maximum incorrect attempts for each verification code.
-
-EMAIL_MAX_ATTEMPTS = 5
-
-# Maximum requests per email address per hour.
-
-EMAIL_HOURLY_LIMIT = 5
-
-# Maximum requests across the website per hour.
-
-EMAIL_GLOBAL_HOURLY_LIMIT = 100
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")))
 
 
 # ============================================================
