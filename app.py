@@ -5056,7 +5056,7 @@ def home():
 
     <div class="grid">
         <div class="stat">
-            <strong>9 題</strong>
+            <strong>多於150題</strong>
             完整模擬面試
         </div>
 
