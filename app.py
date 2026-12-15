@@ -2739,7 +2739,960 @@ def home():
         video_description=setting("demo_description")
     )
 
+# ============================================================
+# EMAIL VERIFICATION HELPERS
+# ============================================================
 
+EMAIL_PURPOSES = {
+    "register": "註冊帳戶",
+    "reset": "重設密碼",
+    "link": "綁定電郵地址",
+}
+
+
+def normalize_email(raw):
+    try:
+        result = validate_email(
+            (raw or "").strip(),
+            check_deliverability=False,
+            allow_smtputf8=False
+        )
+
+        return result.normalized.casefold()
+
+    except EmailNotValidError:
+        abort(400, "請輸入有效的電郵地址。")
+
+
+def find_email_user(email):
+    return one(
+        """
+        SELECT *
+        FROM users
+        WHERE email=? COLLATE NOCASE
+        AND email_verified=1
+        """,
+        (email,)
+    )
+
+
+def verification_hash(challenge_id, purpose, email, code):
+    message = encode([
+        challenge_id,
+        purpose,
+        email,
+        code
+    ]).encode("utf-8")
+
+    return hmac.new(
+        APP_SECRET.encode("utf-8"),
+        message,
+        hashlib.sha256
+    ).hexdigest()
+
+
+def send_verification_email(email, code, purpose):
+    if not EMAIL_ENABLED:
+        raise RuntimeError(
+            "Email service is not configured."
+        )
+
+    purpose_label = EMAIL_PURPOSES[purpose]
+
+    subject = f"【IO 面試練習室】{purpose_label}驗證碼"
+
+    text = (
+        "你好！\n\n"
+        f"你正在進行：{purpose_label}\n\n"
+        f"你的六位數驗證碼為：{code}\n\n"
+        "此驗證碼將於10分鐘後失效。\n"
+        "請勿向任何人提供此驗證碼。\n\n"
+        "如果你沒有提出此要求，請忽略此電郵。\n\n"
+        "IO 面試練習室"
+    )
+
+    html = f"""
+    <!doctype html>
+    <html>
+    <body style="
+        margin:0;
+        padding:24px;
+        background:#f2f7f5;
+        font-family:Arial,sans-serif;
+    ">
+
+    <div style="
+        max-width:560px;
+        margin:auto;
+        background:white;
+        padding:28px;
+        border-radius:16px;
+        color:#193f3b;
+    ">
+
+        <h2 style="color:#10665c">
+            IO 面試練習室
+        </h2>
+
+        <h3>{purpose_label}</h3>
+
+        <p>你好！</p>
+
+        <p>請在網站輸入以下六位數驗證碼：</p>
+
+        <div style="
+            background:#e8f3ef;
+            padding:22px;
+            text-align:center;
+            font-size:34px;
+            letter-spacing:8px;
+            font-weight:bold;
+            color:#10665c;
+            border-radius:12px;
+        ">
+            {code}
+        </div>
+
+        <p>
+            此驗證碼將於 <b>10分鐘</b> 後失效。
+        </p>
+
+        <p>
+            請勿向任何人提供驗證碼。
+        </p>
+
+        <p style="color:#657873;font-size:14px">
+            如果你沒有提出此要求，
+            請忽略此電郵。
+        </p>
+
+        <hr>
+
+        <small>
+            IO 面試練習室 · 系統自動發送
+        </small>
+
+    </div>
+
+    </body>
+    </html>
+    """
+
+    payload = {
+        "from": EMAIL_FROM,
+        "to": [email],
+        "subject": subject,
+        "text": text,
+        "html": html,
+    }
+
+    api_request = urllib.request.Request(
+        "https://api.resend.com/emails",
+        data=encode(payload).encode("utf-8"),
+        headers={
+            "Authorization": "Bearer " + RESEND_API_KEY,
+            "Content-Type": "application/json",
+            "User-Agent": "IO-Interview/4.0",
+        },
+        method="POST"
+    )
+
+    with urllib.request.urlopen(
+        api_request,
+        timeout=12
+    ) as response:
+        result = json.loads(response.read())
+
+        if not result.get("id"):
+            raise RuntimeError(
+                "Email provider did not confirm submission."
+            )
+
+
+# ============================================================
+# CREATE EMAIL VERIFICATION REQUEST
+# ============================================================
+
+def create_email_challenge(email, purpose, link_uid=None):
+    if purpose not in EMAIL_PURPOSES:
+        abort(400, "驗證類型不正確。")
+
+    if not EMAIL_ENABLED:
+        abort(
+            503,
+            "電郵服務暫時未能使用，請稍後再試。"
+        )
+
+    now = time.time()
+
+    challenge_id = secrets.token_urlsafe(32)
+
+    code = f"{secrets.randbelow(1000000):06d}"
+
+    digest = verification_hash(
+        challenge_id,
+        purpose,
+        email,
+        code
+    )
+
+    eligible = False
+    uid = None
+
+    conn = db()
+
+    with conn:
+        conn.execute("BEGIN IMMEDIATE")
+
+        conn.execute(
+            """
+            DELETE FROM email_requests
+            WHERE created < ?
+            """,
+            (now - 86400,)
+        )
+
+        conn.execute(
+            """
+            DELETE FROM email_codes
+            WHERE expires < ?
+            """,
+            (now - 86400,)
+        )
+
+        recent = one(
+            """
+            SELECT COUNT(*) AS n,
+                   MAX(created) AS latest
+            FROM email_requests
+            WHERE email=?
+            AND created>?
+            """,
+            (email, now - 3600)
+        )
+
+        global_count = one(
+            """
+            SELECT COUNT(*) AS n
+            FROM email_requests
+            WHERE created>?
+            """,
+            (now - 3600,)
+        )["n"]
+
+        if (
+            recent["latest"] is not None
+            and now - recent["latest"] < EMAIL_CODE_COOLDOWN
+        ):
+            abort(
+                429,
+                "請等待60秒後再次要求驗證碼。"
+            )
+
+        if recent["n"] >= EMAIL_HOURLY_LIMIT:
+            abort(
+                429,
+                "驗證碼要求次數過多，請稍後再試。"
+            )
+
+        if global_count >= EMAIL_GLOBAL_HOURLY_LIMIT:
+            abort(
+                429,
+                "電郵服務繁忙，請稍後再試。"
+            )
+
+        conn.execute(
+            """
+            INSERT INTO email_requests(email,created)
+            VALUES (?,?)
+            """,
+            (email, now)
+        )
+
+        existing = find_email_user(email)
+
+        if purpose == "register":
+            eligible = existing is None
+
+        elif purpose == "reset":
+            if existing and not is_admin(existing):
+                uid = existing["id"]
+                eligible = True
+
+        elif purpose == "link":
+            current = require_user()
+
+            if (
+                current["id"] == link_uid
+                and not current["email"]
+                and not is_admin(current)
+                and existing is None
+            ):
+                uid = current["id"]
+                eligible = True
+
+        if eligible:
+            # Invalidate previous codes for this operation.
+            conn.execute(
+                """
+                UPDATE email_codes
+                SET used=1
+                WHERE email=?
+                AND purpose=?
+                AND used=0
+                """,
+                (email, purpose)
+            )
+
+            conn.execute(
+                """
+                INSERT INTO email_codes(
+                    id,email,purpose,uid,
+                    code_hash,created,expires,
+                    attempts,used
+                )
+                VALUES (?,?,?,?,?,?,?,0,0)
+                """,
+                (
+                    challenge_id,
+                    email,
+                    purpose,
+                    uid,
+                    digest,
+                    now,
+                    now + EMAIL_CODE_EXPIRY
+                )
+            )
+
+    # Do not keep the database locked while sending email.
+    if eligible:
+        try:
+            send_verification_email(
+                email,
+                code,
+                purpose
+            )
+
+        except Exception as error:
+            with conn:
+                conn.execute(
+                    """
+                    UPDATE email_codes
+                    SET used=1
+                    WHERE id=?
+                    """,
+                    (challenge_id,)
+                )
+
+            app.logger.error(
+                "Email delivery failed. Type=%s Status=%s",
+                type(error).__name__,
+                getattr(error, "code", "unknown")
+            )
+
+    # Store only a random verification reference.
+    # Never store the verification code in the browser session.
+    session["email_challenge"] = challenge_id
+    session["email_purpose"] = purpose
+
+    return challenge_id
+
+
+# ============================================================
+# REQUEST REGISTRATION / RESET / LINK CODE
+# ============================================================
+
+@app.post("/email/request")
+def request_email_code():
+    purpose = request.form.get(
+        "purpose", ""
+    ).strip()
+
+    if purpose not in EMAIL_PURPOSES:
+        abort(400, "操作不正確。")
+
+    email = normalize_email(
+        request.form.get("email", "")
+    )
+
+    link_uid = None
+
+    if purpose == "link":
+        current = require_user()
+
+        if is_admin(current):
+            abort(
+                403,
+                "管理員帳戶請使用獨立管理設定。"
+            )
+
+        if current["email"]:
+            abort(400, "此帳戶已綁定電郵。")
+
+        password = request.form.get(
+            "current_password", ""
+        )
+
+        if not check_password_hash(
+            current["pwd"],
+            password
+        ):
+            abort(400, "目前密碼不正確。")
+
+        link_uid = current["id"]
+
+    elif user():
+        abort(
+            400,
+            "請先登出目前帳戶。"
+        )
+
+    create_email_challenge(
+        email,
+        purpose,
+        link_uid
+    )
+
+    flash(
+        "如電郵地址符合要求，系統將發送六位數驗證碼。"
+        "請同時檢查垃圾郵件。"
+    )
+
+    return redirect("/email/verify", 303)
+
+
+# ============================================================
+# FORGOT PASSWORD PAGE
+# ============================================================
+
+@app.get("/forgot-password")
+def forgot_password():
+    if user():
+        return redirect("/", 303)
+
+    return page("""
+    <article>
+        <h1>忘記密碼？</h1>
+
+        <p>
+            請輸入註冊時使用的電郵地址，
+            系統將向符合資格的帳戶發送驗證碼。
+        </p>
+
+        <form method="post" action="/email/request">
+
+            {{ token() }}
+
+            <input type="hidden"
+                name="purpose"
+                value="reset">
+
+            <label>
+                已註冊的電郵地址
+
+                <input type="email"
+                    name="email"
+                    autocomplete="email"
+                    maxlength="254"
+                    placeholder="example@gmail.com"
+                    required>
+            </label>
+
+            <button type="submit">
+                發送驗證碼
+            </button>
+        </form>
+
+        <p>
+            <a href="/">← 返回登入頁面</a>
+        </p>
+
+        <small>
+            驗證碼有效時間為10分鐘。
+            未綁定電郵的舊帳戶請聯絡管理員。
+        </small>
+    </article>
+    """)
+
+
+# ============================================================
+# VERIFY EMAIL PAGE
+# ============================================================
+
+@app.get("/email/verify")
+def email_verify():
+    purpose = session.get("email_purpose")
+
+    challenge_id = session.get("email_challenge")
+
+    if (
+        not challenge_id
+        or purpose not in EMAIL_PURPOSES
+    ):
+        return redirect("/", 303)
+
+    if purpose == "link":
+        require_user()
+
+    return page("""
+    <article>
+
+        <h1>📧 電郵驗證</h1>
+
+        <h3>{{ purpose_label }}</h3>
+
+        <p>
+            請查看電郵信箱，
+            並輸入收到的六位數驗證碼。
+        </p>
+
+        <div class="notice">
+            驗證碼有效時間為10分鐘。
+        </div>
+
+        <form method="post"
+              action="/email/confirm">
+
+            {{ token() }}
+
+            <label>
+                六位數驗證碼
+
+                <input type="text"
+                    name="code"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    pattern="[0-9]{6}"
+                    maxlength="6"
+                    placeholder="000000"
+                    style="
+                        font-size:28px;
+                        letter-spacing:8px;
+                        text-align:center;
+                    "
+                    required>
+            </label>
+
+            {% if purpose == 'register' %}
+
+                <label>
+                    用戶名稱
+
+                    <input name="name"
+                        minlength="3"
+                        maxlength="40"
+                        autocomplete="username"
+                        required>
+                </label>
+
+            {% endif %}
+
+            {% if purpose in ['register','reset'] %}
+
+                <label>
+                    {{ '設定密碼' if purpose=='register'
+                       else '新密碼' }}
+
+                    <input type="password"
+                        name="pwd"
+                        minlength="12"
+                        maxlength="256"
+                        autocomplete="new-password"
+                        required>
+                </label>
+
+                <label>
+                    確認密碼
+
+                    <input type="password"
+                        name="pwd2"
+                        minlength="12"
+                        maxlength="256"
+                        autocomplete="new-password"
+                        required>
+                </label>
+
+                <small>
+                    密碼至少12個字元。
+                </small>
+
+            {% endif %}
+
+            <p>
+                <button type="submit">
+                    {% if purpose=='register' %}
+                        驗證並建立帳戶
+                    {% elif purpose=='reset' %}
+                        驗證並重設密碼
+                    {% else %}
+                        確認綁定電郵
+                    {% endif %}
+                </button>
+            </p>
+        </form>
+
+        <hr>
+
+        <p>沒有收到驗證碼？</p>
+
+        <small>
+            請檢查垃圾郵件，
+            或等待60秒後重新申請。
+        </small>
+
+        {% if purpose=='reset' %}
+            <p>
+                <a href="/forgot-password">
+                    重新申請驗證碼
+                </a>
+            </p>
+        {% elif purpose=='link' %}
+            <p>
+                <a href="/link-email">
+                    重新綁定電郵
+                </a>
+            </p>
+        {% else %}
+            <p>
+                <a href="/">
+                    返回首頁重新申請
+                </a>
+            </p>
+        {% endif %}
+
+    </article>
+    """,
+        purpose=purpose,
+        purpose_label=EMAIL_PURPOSES[purpose]
+    )
+
+
+# ============================================================
+# CONFIRM VERIFICATION CODE
+# ============================================================
+
+@app.post("/email/confirm")
+def confirm_email():
+    challenge_id = session.get(
+        "email_challenge"
+    )
+
+    purpose = session.get(
+        "email_purpose"
+    )
+
+    if (
+        not challenge_id
+        or purpose not in EMAIL_PURPOSES
+    ):
+        abort(400, "驗證要求已失效，請重新申請。")
+
+    code = request.form.get(
+        "code", ""
+    ).strip()
+
+    if not re.fullmatch(r"[0-9]{6}", code):
+        abort(400, "請輸入六位數驗證碼。")
+
+    password = ""
+    name = ""
+
+    if purpose in ("register", "reset"):
+        password = request.form.get("pwd", "")
+
+        confirm = request.form.get("pwd2", "")
+
+        if not 12 <= len(password) <= 256:
+            abort(400, "密碼須為12至256個字元。")
+
+        if password != confirm:
+            abort(400, "兩次輸入的密碼不一致。")
+
+    if purpose == "register":
+        name = request.form.get(
+            "name", ""
+        ).strip().casefold()
+
+        if not re.fullmatch(r"[\w.-]{3,40}", name):
+            abort(400, "用戶名稱須為3至40個字元。")
+
+        if name == ADMIN_USER:
+            abort(409, "此用戶名稱未能使用。")
+
+    if purpose == "link":
+        current = require_user()
+
+        if is_admin(current):
+            abort(403)
+
+    elif user():
+        abort(400, "請先登出目前帳戶。")
+
+    now = time.time()
+
+    success = False
+    created_uid = None
+
+    conn = db()
+
+    try:
+        with conn:
+            conn.execute("BEGIN IMMEDIATE")
+
+            row = one(
+                """
+                SELECT * FROM email_codes
+                WHERE id=?
+                AND purpose=?
+                """,
+                (challenge_id, purpose)
+            )
+
+            valid_record = bool(
+                row
+                and not row["used"]
+                and row["expires"] > now
+                and row["attempts"] < EMAIL_MAX_ATTEMPTS
+            )
+
+            if valid_record:
+                expected_hash = verification_hash(
+                    challenge_id,
+                    purpose,
+                    row["email"],
+                    code
+                )
+
+                correct = hmac.compare_digest(
+                    row["code_hash"],
+                    expected_hash
+                )
+
+                if not correct:
+                    conn.execute(
+                        """
+                        UPDATE email_codes
+                        SET attempts=attempts+1,
+                            used=CASE
+                                WHEN attempts+1 >= ?
+                                THEN 1
+                                ELSE used
+                            END
+                        WHERE id=?
+                        """,
+                        (
+                            EMAIL_MAX_ATTEMPTS,
+                            challenge_id
+                        )
+                    )
+
+                else:
+                    email = row["email"]
+
+                    if purpose == "register":
+                        if (
+                            find_email_user(email)
+                            or one(
+                                """
+                                SELECT 1 FROM users
+                                WHERE name=?
+                                """,
+                                (name,)
+                            )
+                        ):
+                            abort(
+                                409,
+                                "此電郵或用戶名稱未能使用。"
+                            )
+
+                        result = conn.execute(
+                            """
+                            INSERT INTO users(
+                                name,pwd,email,
+                                email_verified,
+                                trial_used,
+                                auth_version
+                            )
+                            VALUES (?,?,?,1,0,0)
+                            """,
+                            (
+                                name,
+                                generate_password_hash(password),
+                                email
+                            )
+                        )
+
+                        created_uid = result.lastrowid
+
+                        success = True
+
+                    elif purpose == "reset":
+                        account = one(
+                            """
+                            SELECT * FROM users
+                            WHERE id=?
+                            AND email=? COLLATE NOCASE
+                            AND email_verified=1
+                            """,
+                            (row["uid"], email)
+                        )
+
+                        if account and not is_admin(account):
+                            conn.execute(
+                                """
+                                UPDATE users
+                                SET pwd=?,
+                                    auth_version=auth_version+1
+                                WHERE id=?
+                                """,
+                                (
+                                    generate_password_hash(password),
+                                    account["id"]
+                                )
+                            )
+
+                            success = True
+
+                    elif purpose == "link":
+                        if current["id"] != row["uid"]:
+                            abort(403, "帳戶不正確。")
+
+                        result = conn.execute(
+                            """
+                            UPDATE users
+                            SET email=?,
+                                email_verified=1
+                            WHERE id=?
+                            AND (email IS NULL OR email='')
+                            """,
+                            (email, current["id"])
+                        )
+
+                        success = result.rowcount == 1
+
+                    if success:
+                        # Invalidate all pending codes for
+                        # this email after successful verification.
+                        conn.execute(
+                            """
+                            UPDATE email_codes
+                            SET used=1
+                            WHERE email=?
+                            """,
+                            (email,)
+                        )
+
+    except sqlite3.IntegrityError:
+        abort(
+            409,
+            "此電郵或用戶名稱已被使用。"
+        )
+
+    # Handle incorrect codes outside the transaction
+    # so the failed attempt is saved.
+    if not success:
+        flash(
+            "驗證碼不正確、已過期或嘗試次數過多。"
+            "請檢查後再試或重新申請。"
+        )
+
+        return redirect("/email/verify", 303)
+
+    session.pop("email_challenge", None)
+    session.pop("email_purpose", None)
+
+    if purpose == "register":
+        account = one(
+            "SELECT * FROM users WHERE id=?",
+            (created_uid,)
+        )
+
+        login_user(account)
+
+        flash(
+            "電郵驗證成功！"
+            "帳戶已建立，你可以開始免費模擬面試。"
+        )
+
+    elif purpose == "reset":
+        session.clear()
+
+        flash(
+            "密碼已成功重設，請使用新密碼登入。"
+        )
+
+    elif purpose == "link":
+        flash("電郵地址已成功綁定。")
+
+    return redirect("/", 303)
+
+
+# ============================================================
+# EXISTING USERS - LINK EMAIL
+# ============================================================
+
+@app.get("/link-email")
+def link_email():
+    current = require_user()
+
+    if is_admin(current):
+        abort(
+            403,
+            "管理員帳戶不使用公開電郵重設功能。"
+        )
+
+    if current["email"]:
+        flash("此帳戶已綁定電郵地址。")
+        return redirect("/", 303)
+
+    return page("""
+    <article>
+        <h1>綁定電郵地址</h1>
+
+        <p>
+            綁定電郵後，你可以使用電郵登入，
+            並在忘記密碼時自行重設。
+        </p>
+
+        <form method="post"
+              action="/email/request">
+
+            {{ token() }}
+
+            <input type="hidden"
+                name="purpose"
+                value="link">
+
+            <label>
+                電郵地址
+
+                <input type="email"
+                    name="email"
+                    maxlength="254"
+                    autocomplete="email"
+                    required>
+            </label>
+
+            <label>
+                目前帳戶密碼
+
+                <input type="password"
+                    name="current_password"
+                    maxlength="256"
+                    autocomplete="current-password"
+                    required>
+            </label>
+
+            <button type="submit">
+                發送驗證碼
+            </button>
+        </form>
+
+        <p>
+            <a href="/">返回首頁</a>
+        </p>
+    </article>
+    """)
 # ============================================================
 # LOGIN AND REGISTRATION
 # ============================================================
