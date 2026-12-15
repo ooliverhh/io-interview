@@ -5108,12 +5108,1347 @@ def home():
 
     {% endif %}
 
+<!-- =====================================================
+         FREE SELF-INTRODUCTION SAMPLE SECTION
+         ===================================================== -->
 
-    <!-- ============================================== -->
-    <!-- INSERT THE NEW SELF-INTRODUCTION SECTION HERE -->
-    <!-- ============================================== -->
+    <article id="self-introduction"
+             style="
+                padding:0;
+                overflow:hidden;
+                border:1px solid #c8dfd7;
+                box-shadow:0 5px 20px #103f3b10;
+             ">
 
+        <!-- HEADER -->
 
+        <div style="
+            background:linear-gradient(135deg,#103f3b,#16786a);
+            padding:26px 22px;
+            color:white;
+        ">
+
+            <span style="
+                display:inline-block;
+                background:#ffffff25;
+                border:1px solid #ffffff50;
+                color:white;
+                padding:5px 14px;
+                border-radius:30px;
+                font-size:13px;
+                font-weight:bold;
+                margin-bottom:12px;
+            ">
+                ⭐ 免費示範 · FREE SAMPLE
+            </span>
+
+            <h2 style="
+                color:white;
+                margin:0 0 10px;
+                font-size:25px;
+                line-height:1.5;
+            ">
+                優秀自我介紹示範
+            </h2>
+
+            <p style="
+                color:#e0f4ed;
+                margin:0;
+                font-size:16px;
+                line-height:1.8;
+            ">
+                面試的第一印象，由自我介紹開始。
+                學習如何透過真實經歷，
+                展示你的個人能力、投考動機及適合入境事務主任的特質。
+            </p>
+
+        </div>
+
+        <div style="padding:22px;">
+
+            <!-- QUICK INFORMATION -->
+
+            <div class="grid">
+
+                <div class="stat">
+
+                    <strong>3</strong>
+
+                    語言示範
+
+                </div>
+
+                <div class="stat">
+
+                    <strong>2–3 分鐘</strong>
+
+                    建議練習長度
+
+                </div>
+
+                <div class="stat">
+
+                    <strong>4</strong>
+
+                    核心作答部分
+
+                </div>
+
+            </div>
+
+            <!-- INTRODUCTION NOTICE -->
+
+            <div class="notice">
+
+                <strong>
+                    💡 自我介紹唔係背履歷
+                </strong>
+
+                <p style="margin-bottom:0">
+
+                    一個有說服力的自我介紹，
+                    不應只列出學歷及工作經驗，
+                    更應透過具體事例，
+                    展示你的判斷力、責任感、
+                    溝通能力及投考動機。
+
+                </p>
+
+            </div>
+
+            <!-- =================================================
+                 SAMPLE CANDIDATE PROFILE
+                 ================================================= -->
+
+            <div style="
+                border:1px solid #d5e4df;
+                border-radius:12px;
+                padding:18px;
+                margin:18px 0;
+                background:#fafdfc;
+            ">
+
+                <h3 style="
+                    color:#10665c;
+                    margin:0 0 12px;
+                ">
+                    👤 示範考生背景
+                </h3>
+
+                <p style="margin:7px 0">
+                    <b>姓名：</b>陳俊熙（Jason Chan）
+                </p>
+
+                <p style="margin:7px 0">
+                    <b>學歷：</b>工商管理學士
+                </p>
+
+                <p style="margin:7px 0">
+                    <b>工作經驗：</b>兩年銀行客戶服務經驗
+                </p>
+
+                <p style="margin:7px 0">
+                    <b>個人特質：</b>
+                    冷靜、細心、有責任感、具團隊精神
+                </p>
+
+                <p style="margin:7px 0">
+                    <b>投考職位：</b>入境事務主任
+                </p>
+
+                <small>
+                    以下人物及經歷均為虛構示範，
+                    並非真實考生資料。
+                </small>
+
+            </div>
+
+            <!-- =================================================
+                 CANTONESE SAMPLE
+                 ================================================= -->
+
+            <details style="
+                border:1px solid #c9dfd7;
+                padding:0;
+                overflow:hidden;
+                margin:15px 0;
+            ">
+
+                <summary style="
+                    padding:18px;
+                    background:#e3f5ec;
+                    color:#10665c;
+                    font-size:18px;
+                    cursor:pointer;
+                ">
+
+                    🇭🇰 廣東話自我介紹示範
+
+                    <br>
+
+                    <small style="
+                        font-weight:normal;
+                        color:#506b67;
+                    ">
+                        點擊展開完整示範答案
+                    </small>
+
+                </summary>
+
+                <div style="
+                    background:white;
+                    padding:20px;
+                    line-height:2;
+                ">
+
+                    <div style="
+                        padding:15px;
+                        background:#f2f7f5;
+                        border-left:4px solid #10665c;
+                        border-radius:6px;
+                        margin-bottom:20px;
+                    ">
+
+                        <b>考官：</b>
+
+                        <br>
+
+                        請你用廣東話介紹一下自己，
+                        同埋講下點解你想投考入境事務主任。
+
+                    </div>
+
+                    <h3 style="color:#10665c">
+                        🎤 示範答案
+                    </h3>
+
+                    <p>
+
+                        各位長官早晨，多謝各位俾我今次面試嘅機會。
+                        我叫陳俊熙，畢業於工商管理學系，
+                        過去兩年一直喺銀行從事前線客戶服務工作，
+                        主要負責處理客戶查詢、核對申請資料，
+                        以及協助處理一啲比較複雜嘅個案。
+
+                    </p>
+
+                    <p>
+
+                        如果要用一個工作習慣去形容自己，
+                        我會話自己係一個習慣先了解事實，
+                        再作判斷嘅人。
+                        呢個習慣亦係我考慮投考入境事務主任嘅其中一個原因。
+
+                    </p>
+
+                    <p>
+
+                        我記得有一次，一位客戶因為趕住出外公幹，
+                        希望我哋可以即日完成一項銀行服務申請。
+                        不過喺核對資料嘅過程中，
+                        我發現佢提交嘅文件同系統紀錄有出入。
+                        當時客戶情緒比較激動，
+                        仲質疑我哋點解唔可以彈性處理。
+
+                    </p>
+
+                    <p>
+
+                        面對呢個情況，
+                        我首先耐心聆聽客戶嘅需要，
+                        了解佢實際上最急切想解決嘅問題。
+                        之後，我重新核對相關紀錄同內部指引，
+                        並向主管確認可以採取嘅處理方法。
+                        確認之後，我用簡單嘅說話向客戶解釋，
+                        點解我哋需要進一步核實資料，
+                        同時為佢列出可以接受嘅補充文件，
+                        協助佢盡快完成申請。
+
+                    </p>
+
+                    <p>
+
+                        最後，客戶成功喺當日補交所需文件，
+                        我哋亦喺符合程序嘅情況下完成申請。
+                        呢次經歷令我明白，
+                        堅持原則同提供良好服務並唔係互相矛盾。
+                        關鍵在於我哋能否喺壓力之下保持冷靜，
+                        作出有根據嘅判斷，
+                        同時令對方明白我哋嘅決定。
+
+                    </p>
+
+                    <p>
+
+                        除咗前線工作之外，
+                        我亦曾經負責協助培訓新同事。
+                        我會按照佢哋嘅學習進度，
+                        將複雜嘅工作程序拆解成唔同部分，
+                        並透過實際個案同定期回饋，
+                        協助佢哋逐步建立獨立處理問題嘅能力。
+                        呢段經歷令我體會到，
+                        領導唔單止係分配工作，
+                        更加係了解團隊成員嘅需要，
+                        同埋對團隊嘅表現負責。
+
+                    </p>
+
+                    <p>
+
+                        至於點解我選擇投考入境事務主任，
+                        係因為我欣賞入境事務處兼具執法同公共服務嘅角色。
+                        無論係出入境管制、簽證審批、
+                        個人證件服務，定係其他相關工作，
+                        都需要同事具備良好嘅判斷力、
+                        溝通能力、誠信同責任感。
+
+                    </p>
+
+                    <p>
+
+                        我明白由銀行前線工作轉到紀律部隊，
+                        喺工作性質、紀律要求、體能同輪班安排方面，
+                        都會面對唔少新挑戰。
+                        所以我一直有留意部門嘅工作同最新發展，
+                        亦有透過恆常運動、語言練習及模擬面試，
+                        為自己做好準備。
+
+                    </p>
+
+                    <p>
+
+                        如果有機會加入入境事務處，
+                        我希望將過去累積嘅前線經驗、
+                        處理問題嘅能力同團隊合作精神帶入部門，
+                        同時保持謙虛學習嘅態度，
+                        逐步成為一位能夠獨立判斷、
+                        帶領團隊，並且值得市民信任嘅入境事務主任。
+
+                    </p>
+
+                    <p>
+
+                        多謝各位長官。
+
+                    </p>
+
+                    <div class="notice">
+
+                        <strong>
+                            ⭐ 值得學習的地方
+                        </strong>
+
+                        <ul>
+
+                            <li>
+                                開場簡潔，迅速交代個人背景。
+                            </li>
+
+                            <li>
+                                透過具體工作經歷展示個人能力，
+                                而非單純形容自己細心。
+                            </li>
+
+                            <li>
+                                展示如何平衡程序、公平及服務態度。
+                            </li>
+
+                            <li>
+                                加入培訓新同事的經歷，
+                                展示領導潛質。
+                            </li>
+
+                            <li>
+                                將個人經驗與入境事務主任的工作要求連繫。
+                            </li>
+
+                            <li>
+                                主動承認未來挑戰，
+                                展示成熟及務實的心態。
+                            </li>
+
+                        </ul>
+
+                    </div>
+
+                </div>
+
+            </details>
+
+            <!-- =================================================
+                 ENGLISH SAMPLE
+                 ================================================= -->
+
+            <details style="
+                border:1px solid #c9dfd7;
+                padding:0;
+                overflow:hidden;
+                margin:15px 0;
+            ">
+
+                <summary style="
+                    background:#e3f5ec;
+                    padding:18px;
+                    color:#10665c;
+                    font-size:18px;
+                    cursor:pointer;
+                ">
+
+                    🇬🇧 English Self-introduction
+
+                    <br>
+
+                    <small style="
+                        font-weight:normal;
+                        color:#506b67;
+                    ">
+                        點擊展開英文自我介紹示範
+                    </small>
+
+                </summary>
+
+                <div style="
+                    background:white;
+                    padding:20px;
+                    line-height:1.9;
+                ">
+
+                    <div style="
+                        padding:15px;
+                        background:#f2f7f5;
+                        border-left:4px solid #10665c;
+                        border-radius:6px;
+                    ">
+
+                        <b>Interviewer:</b>
+
+                        <br>
+
+                        Please introduce yourself and explain why
+                        you would like to become an Immigration Officer.
+
+                    </div>
+
+                    <h3 style="color:#10665c">
+                        🎤 Model Answer
+                    </h3>
+
+                    <p>
+
+                        Good morning, members of the interview panel.
+                        Thank you for giving me this opportunity
+                        to introduce myself.
+
+                    </p>
+
+                    <p>
+
+                        My name is Jason Chan.
+                        I graduated with a bachelor's degree in
+                        Business Administration and have spent
+                        the past two years working in frontline
+                        customer service in the banking industry.
+
+                    </p>
+
+                    <p>
+
+                        My responsibilities include handling customer
+                        enquiries, verifying application documents
+                        and resolving complicated cases.
+                        Through these experiences, I have developed
+                        a strong sense of responsibility and the
+                        ability to make reasoned decisions under pressure.
+
+                    </p>
+
+                    <p>
+
+                        One particular experience has had a significant
+                        influence on my decision to pursue a career
+                        in the Immigration Department.
+
+                    </p>
+
+                    <p>
+
+                        On one occasion, a customer urgently needed
+                        to complete a banking application before
+                        travelling overseas.
+                        However, I discovered a discrepancy between
+                        the documents he submitted and our existing records.
+                        The customer became frustrated and requested
+                        that I make an exception.
+
+                    </p>
+
+                    <p>
+
+                        Instead of simply rejecting his request,
+                        I listened carefully to his concerns,
+                        reviewed the relevant procedures and consulted
+                        my supervisor about the available options.
+
+                    </p>
+
+                    <p>
+
+                        I then explained the reasons for the verification
+                        requirements in plain language and provided
+                        him with a clear list of acceptable
+                        supporting documents.
+
+                    </p>
+
+                    <p>
+
+                        Eventually, the customer provided the required
+                        documents, and we were able to complete
+                        the application that day without compromising
+                        our procedures.
+
+                    </p>
+
+                    <p>
+
+                        This experience taught me that professionalism
+                        involves more than following rules.
+                        It also requires sound judgement, empathy
+                        and the ability to communicate difficult
+                        decisions effectively.
+
+                    </p>
+
+                    <p>
+
+                        In addition, I have assisted in training
+                        new colleagues.
+                        By adapting my guidance to their individual
+                        learning needs, I helped them develop the
+                        confidence to handle cases independently.
+                        This experience strengthened my interest
+                        in leadership and team development.
+
+                    </p>
+
+                    <p>
+
+                        I am particularly attracted to the Immigration
+                        Department because its work combines law
+                        enforcement with public service.
+                        I believe that an Immigration Officer must
+                        demonstrate integrity, exercise impartial
+                        judgement and lead a team responsibly,
+                        while remaining sensitive to the needs
+                        of the public.
+
+                    </p>
+
+                    <p>
+
+                        I understand that a career in a disciplined
+                        service requires commitment, adaptability
+                        and continuous learning.
+                        I have been preparing myself through regular
+                        physical exercise, language practice and
+                        research into the Department's responsibilities.
+
+                    </p>
+
+                    <p>
+
+                        If given the opportunity to join the Department,
+                        I hope to build on my frontline experience,
+                        develop my leadership abilities and become
+                        an officer who serves the community with
+                        integrity, professionalism and dedication.
+
+                    </p>
+
+                    <p>
+
+                        Thank you for your time.
+
+                    </p>
+
+                    <div class="notice">
+
+                        <strong>
+                            ⭐ 值得學習的英文表達
+                        </strong>
+
+                        <p>
+
+                            <b>Sound judgement</b>
+
+                            <br>
+
+                            良好的判斷力
+
+                        </p>
+
+                        <p>
+
+                            <b>Make reasoned decisions under pressure</b>
+
+                            <br>
+
+                            在壓力下作出有理據的決定
+
+                        </p>
+
+                        <p>
+
+                            <b>Without compromising our procedures</b>
+
+                            <br>
+
+                            在不違反既定程序的情況下
+
+                        </p>
+
+                        <p>
+
+                            <b>Exercise impartial judgement</b>
+
+                            <br>
+
+                            作出公平及不偏不倚的判斷
+
+                        </p>
+
+                        <p>
+
+                            <b>Serve the community with integrity</b>
+
+                            <br>
+
+                            以誠信服務社會
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </details>
+
+            <!-- =================================================
+                 MANDARIN SAMPLE
+                 ================================================= -->
+
+            <details style="
+                border:1px solid #c9dfd7;
+                padding:0;
+                overflow:hidden;
+                margin:15px 0;
+            ">
+
+                <summary style="
+                    background:#e3f5ec;
+                    padding:18px;
+                    color:#10665c;
+                    font-size:18px;
+                    cursor:pointer;
+                ">
+
+                    🇨🇳 普通話自我介紹示範
+
+                    <br>
+
+                    <small style="
+                        font-weight:normal;
+                        color:#506b67;
+                    ">
+                        點擊展開普通話完整示範
+                    </small>
+
+                </summary>
+
+                <div style="
+                    background:white;
+                    padding:20px;
+                    line-height:2;
+                ">
+
+                    <div style="
+                        padding:15px;
+                        background:#f2f7f5;
+                        border-left:4px solid #10665c;
+                        border-radius:6px;
+                    ">
+
+                        <b>考官：</b>
+
+                        <br>
+
+                        請你用普通話介紹一下自己，
+                        並說明你為甚麼希望成為一名入境事務主任。
+
+                    </div>
+
+                    <h3 style="color:#10665c">
+                        🎤 示範答案
+                    </h3>
+
+                    <p>
+
+                        各位考官，早上好！
+                        非常感謝各位給我這次面試的機會。
+
+                    </p>
+
+                    <p>
+
+                        我叫陳俊熙，畢業於工商管理學系。
+                        過去兩年，我一直在銀行從事前線客戶服務工作，
+                        主要負責處理客戶查詢、核實申請資料，
+                        以及協助處理較為複雜的個案。
+
+                    </p>
+
+                    <p>
+
+                        這段工作經歷不但提升了我的溝通能力，
+                        也培養了我在壓力下保持冷靜、
+                        分析問題及作出判斷的能力。
+
+                    </p>
+
+                    <p>
+
+                        我想分享一次令我印象深刻的工作經歷。
+
+                    </p>
+
+                    <p>
+
+                        有一次，一位客戶因為即將出國公幹，
+                        希望我們能夠在當天完成一項銀行服務申請。
+                        然而，在核實資料的過程中，
+                        我發現他所提交的文件與系統紀錄並不一致。
+                        當時，客戶的情緒比較激動，
+                        並希望我們能夠作出特別安排。
+
+                    </p>
+
+                    <p>
+
+                        面對這個情況，
+                        我首先耐心聆聽客戶的需要，
+                        了解他最急切希望解決的問題。
+                        隨後，我重新核對相關資料及內部指引，
+                        並向主管確認可行的處理方法。
+
+                    </p>
+
+                    <p>
+
+                        在確認相關程序後，
+                        我以簡單清晰的語言向客戶解釋核實資料的必要性，
+                        同時向他提供可以接受的補充文件清單，
+                        協助他盡快完成申請。
+
+                    </p>
+
+                    <p>
+
+                        最終，客戶成功在當天補交所需文件，
+                        我們也在符合既定程序的情況下完成了申請。
+
+                    </p>
+
+                    <p>
+
+                        這次經歷令我明白，
+                        堅持原則與提供優質服務並不矛盾。
+                        關鍵在於能否客觀地分析問題，
+                        在壓力下作出合理的判斷，
+                        並以適當的方式向對方解釋。
+
+                    </p>
+
+                    <p>
+
+                        除了前線工作以外，
+                        我也曾經協助培訓新同事。
+                        在指導他們的過程中，
+                        我學會了如何根據不同人的學習需要調整教學方式，
+                        並透過定期回饋，
+                        協助他們逐步建立獨立工作的能力。
+
+                    </p>
+
+                    <p>
+
+                        我希望投考入境事務主任，
+                        是因為我認同入境事務處兼具執法與公共服務的角色。
+                        我認為這份工作不僅要求人員具備良好的判斷力、
+                        誠信及責任感，
+                        也需要具備領導能力和團隊合作精神。
+
+                    </p>
+
+                    <p>
+
+                        我明白紀律部隊的工作具有一定的挑戰性，
+                        因此，我一直透過體能訓練、語言練習，
+                        以及了解部門的工作，
+                        為自己做好準備。
+
+                    </p>
+
+                    <p>
+
+                        如果有機會加入入境事務處，
+                        我希望能夠充分發揮自己的長處，
+                        同時不斷學習和提升自己，
+                        成為一名有責任感、具備專業判斷能力，
+                        並且值得市民信任的入境事務主任。
+
+                    </p>
+
+                    <p>
+
+                        謝謝各位考官。
+
+                    </p>
+
+                    <div class="notice">
+
+                        <strong>
+                            ⭐ 普通話作答技巧
+                        </strong>
+
+                        <ul>
+
+                            <li>避免直接將廣東話逐字翻譯。</li>
+
+                            <li>使用自然及完整的普通話句式。</li>
+
+                            <li>保持適當語速及清晰發音。</li>
+
+                            <li>善用「首先、隨後、最終」組織內容。</li>
+
+                            <li>遇到不熟悉的詞語，可改用簡單的表達方式。</li>
+
+                        </ul>
+
+                    </div>
+
+                </div>
+
+            </details>
+
+            <!-- =================================================
+                 ANSWER FRAMEWORK
+                 ================================================= -->
+
+            <details style="
+                margin-top:20px;
+                border:1px solid #d5e4df;
+            ">
+
+                <summary style="
+                    color:#10665c;
+                    font-size:18px;
+                    padding:5px;
+                ">
+
+                    📖 自我介紹黃金四段式框架
+
+                </summary>
+
+                <div style="
+                    padding:10px 3px;
+                ">
+
+                    <div style="
+                        background:white;
+                        padding:16px;
+                        border-radius:12px;
+                        margin:12px 0;
+                        border-left:5px solid #10665c;
+                    ">
+
+                        <b style="color:#10665c">
+                            01｜個人背景
+                        </b>
+
+                        <p>
+                            建議時間：20–30秒
+                        </p>
+
+                        <p>
+                            姓名、學歷、工作經驗及
+                            最具代表性的個人特質。
+                        </p>
+
+                        <small>
+                            重點：簡潔直接，
+                            不需要逐項背誦履歷。
+                        </small>
+
+                    </div>
+
+                    <div style="
+                        background:white;
+                        padding:16px;
+                        border-radius:12px;
+                        margin:12px 0;
+                        border-left:5px solid #10665c;
+                    ">
+
+                        <b style="color:#10665c">
+                            02｜具體經歷
+                        </b>
+
+                        <p>
+                            建議時間：60–75秒
+                        </p>
+
+                        <p>
+                            選擇一件能夠展示你個人能力的真實經歷，
+                            並使用 STAR 框架組織答案。
+                        </p>
+
+                        <ul>
+
+                            <li>
+                                <b>S – Situation：</b>
+                                當時的情況
+                            </li>
+
+                            <li>
+                                <b>T – Task：</b>
+                                你的責任及目標
+                            </li>
+
+                            <li>
+                                <b>A – Action：</b>
+                                你採取的具體行動
+                            </li>
+
+                            <li>
+                                <b>R – Result：</b>
+                                最終結果及反思
+                            </li>
+
+                        </ul>
+
+                        <small>
+                            重點：考官需要知道你實際做了甚麼，
+                            而不只是團隊完成了甚麼。
+                        </small>
+
+                    </div>
+
+                    <div style="
+                        background:white;
+                        padding:16px;
+                        border-radius:12px;
+                        margin:12px 0;
+                        border-left:5px solid #10665c;
+                    ">
+
+                        <b style="color:#10665c">
+                            03｜投考動機
+                        </b>
+
+                        <p>
+                            建議時間：30–45秒
+                        </p>
+
+                        <p>
+                            說明為甚麼選擇入境事務處，
+                            以及你的個人能力如何配合職位要求。
+                        </p>
+
+                        <small>
+                            重點：避免只提及薪酬、
+                            福利或工作穩定性。
+                        </small>
+
+                    </div>
+
+                    <div style="
+                        background:white;
+                        padding:16px;
+                        border-radius:12px;
+                        margin:12px 0;
+                        border-left:5px solid #10665c;
+                    ">
+
+                        <b style="color:#10665c">
+                            04｜準備及展望
+                        </b>
+
+                        <p>
+                            建議時間：20–30秒
+                        </p>
+
+                        <p>
+                            交代你為投考所作的準備，
+                            並以清晰及具體的職業目標作結。
+                        </p>
+
+                        <small>
+                            重點：展示你對工作挑戰有合理認識，
+                            並願意持續學習。
+                        </small>
+
+                    </div>
+
+                </div>
+
+            </details>
+
+            <!-- =================================================
+                 COMMON MISTAKES
+                 ================================================= -->
+
+            <details style="
+                background:#fff8e9;
+                border:1px solid #f0dfb5;
+                margin-top:15px;
+            ">
+
+                <summary style="
+                    color:#80570c;
+                    font-size:18px;
+                    padding:5px;
+                ">
+
+                    ⚠️ 自我介紹常見五大失誤
+
+                </summary>
+
+                <div style="padding:10px 5px;">
+
+                    <p>
+                        <b>❌ 1. 只列出個人優點</b>
+                    </p>
+
+                    <p>
+                        「我係一個有責任感、有領導能力、
+                        同埋有團隊精神嘅人。」
+                    </p>
+
+                    <p style="color:#10665c">
+                        ✅ 改善方法：透過一件真實事件，
+                        證明自己如何承擔責任及解決問題。
+                    </p>
+
+                    <hr style="border:0;border-top:1px solid #e8d5a6;">
+
+                    <p>
+                        <b>❌ 2. 投考動機過於空泛</b>
+                    </p>
+
+                    <p>
+                        「我由細到大都想服務市民。」
+                    </p>
+
+                    <p style="color:#10665c">
+                        ✅ 改善方法：說明哪一段個人經歷，
+                        令你對入境處的工作產生興趣。
+                    </p>
+
+                    <hr style="border:0;border-top:1px solid #e8d5a6;">
+
+                    <p>
+                        <b>❌ 3. 花太多時間介紹學歷</b>
+                    </p>
+
+                    <p style="color:#10665c">
+                        ✅ 改善方法：只保留與職位相關的學習、
+                        工作或課外活動經驗。
+                    </p>
+
+                    <hr style="border:0;border-top:1px solid #e8d5a6;">
+
+                    <p>
+                        <b>❌ 4. 完全背誦預先準備的答案</b>
+                    </p>
+
+                    <p style="color:#10665c">
+                        ✅ 改善方法：記住作答框架及關鍵字，
+                        練習以自然方式表達。
+                    </p>
+
+                    <hr style="border:0;border-top:1px solid #e8d5a6;">
+
+                    <p>
+                        <b>❌ 5. 未能回應延伸追問</b>
+                    </p>
+
+                    <p style="color:#10665c">
+                        ✅ 改善方法：確保所有經歷均屬真實，
+                        並準備解釋自己的行動、決定及反思。
+                    </p>
+
+                </div>
+
+            </details>
+
+            <!-- =================================================
+                 FOLLOW-UP QUESTIONS
+                 ================================================= -->
+
+            <details style="
+                margin-top:15px;
+                border:1px solid #d5e4df;
+            ">
+
+                <summary style="
+                    color:#10665c;
+                    font-size:18px;
+                    padding:5px;
+                ">
+
+                    🎯 考官可能提出的延伸追問
+
+                </summary>
+
+                <div style="padding:10px 5px;">
+
+                    <p>
+                        完成自我介紹後，
+                        嘗試回答以下問題：
+                    </p>
+
+                    <ol style="
+                        padding-left:25px;
+                        line-height:2;
+                    ">
+
+                        <li>
+                            點解你想放棄銀行工作，
+                            轉投紀律部隊？
+                        </li>
+
+                        <li>
+                            點解你選擇入境處，
+                            而唔係其他紀律部隊？
+                        </li>
+
+                        <li>
+                            你提到自己有領導能力，
+                            可唔可以再舉一個例子？
+                        </li>
+
+                        <li>
+                            如果當時客戶仍然拒絕合作，
+                            你會點處理？
+                        </li>
+
+                        <li>
+                            你認為自己有邊一方面
+                            未能符合主任的要求？
+                        </li>
+
+                        <li>
+                            如果獲派到一個你完全唔熟悉嘅崗位，
+                            你會點適應？
+                        </li>
+
+                        <li>
+                            如果今次投考失敗，
+                            你會有咩打算？
+                        </li>
+
+                        <li>
+                            Why should we select you
+                            instead of other candidates?
+                        </li>
+
+                        <li>
+                            What is the most difficult decision
+                            you have ever made?
+                        </li>
+
+                        <li>
+                            請用普通話說明你如何在壓力下
+                            保持良好的工作表現。
+                        </li>
+
+                    </ol>
+
+                    <div class="notice">
+
+                        💡 建議每條追問嘗試以30至60秒回答，
+                        並透過錄音檢視語速、
+                        邏輯及表達方式。
+
+                    </div>
+
+                </div>
+
+            </details>
+
+            <!-- DISCLAIMER -->
+
+            <div style="
+                margin-top:20px;
+                padding:15px;
+                background:#f2f7f5;
+                border-radius:10px;
+                color:#617873;
+                font-size:13px;
+                line-height:1.8;
+            ">
+
+                <b>📌 使用提示</b>
+
+                <br><br>
+
+                以上內容為模擬面試練習示範，
+                並非官方答案或評分準則。
+
+                <br><br>
+
+                建議根據自己的真實背景及經歷修改內容，
+                切勿虛構個人經歷或直接背誦示範答案。
+
+                <br><br>
+
+                示範答案提供較完整的內容供學習，
+                實際練習時請按語速及指定時間適當刪減。
+
+            </div>
+
+            <!-- =================================================
+                 CALL TO ACTION
+                 ================================================= -->
+
+            <div style="
+                margin-top:22px;
+                padding:24px 18px;
+                background:linear-gradient(135deg,#103f3b,#16786a);
+                border-radius:14px;
+                text-align:center;
+                color:white;
+            ">
+
+                <h3 style="
+                    margin:0 0 12px;
+                    font-size:21px;
+                    color:white;
+                ">
+
+                    準備好接受模擬面試挑戰？
+
+                </h3>
+
+                <p style="
+                    color:#d9eee9;
+                    font-size:15px;
+                    margin:12px 0 20px;
+                ">
+
+                    從自我介紹到情景題、
+                    時事題、部門題及國情題，
+                    透過限時練習提升臨場表現。
+
+                </p>
+
+                {% if not u %}
+
+                    <a href="#free-registration"
+                       style="
+                           background:white;
+                           color:#10665c;
+                           padding:13px 24px;
+                           border-radius:10px;
+                           text-decoration:none;
+                           display:inline-block;
+                           font-weight:bold;
+                       ">
+
+                        🎁 立即免費註冊
+
+                    </a>
+
+                    <p style="
+                        margin:15px 0 0;
+                        font-size:13px;
+                        color:#d9eee9;
+                    ">
+
+                        免費體驗一次完整模擬面試
+
+                    </p>
+
+                {% elif unlocked %}
+
+                    <p style="
+                        margin:0;
+                        font-weight:bold;
+                    ">
+
+                        ✅ 你已開通無限次模擬面試練習
+
+                    </p>
+
+                {% elif trial_left %}
+
+                    <p style="
+                        margin:0;
+                        font-weight:bold;
+                    ">
+
+                        🎁 你尚有一次免費模擬面試機會
+
+                    </p>
+
+                {% elif pending %}
+
+                    <p style="
+                        margin:0;
+                        font-weight:bold;
+                    ">
+
+                        ⏳ 你的付款證明正在等候審核
+
+                    </p>
+
+                {% else %}
+
+                    <a href="/pay"
+                       style="
+                           background:white;
+                           color:#10665c;
+                           padding:13px 24px;
+                           border-radius:10px;
+                           text-decoration:none;
+                           display:inline-block;
+                           font-weight:bold;
+                       ">
+
+                        🔓 開通無限次練習 HK${{ price }}
+
+                    </a>
+
+                {% endif %}
+
+            </div>
+
+            <div style="
+                text-align:center;
+                margin-top:15px;
+            ">
+
+                <small>
+
+                    ✅ 查看以上示範不會扣除免費試用次數。
+
+                </small>
+
+            </div>
+
+        </div>
+
+    </article>
     {% if not u %}
 
     <article>
