@@ -1864,6 +1864,7 @@ def repair_trials_once():
 
 with app.app_context():
     initialize_database()
+    initialize_email_database()
     repair_trials_once()
 
 
