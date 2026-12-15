@@ -1873,10 +1873,37 @@ with app.app_context():
 # ============================================================
 
 def user():
-    return one(
-        "SELECT * FROM users WHERE id=?",
-        (session.get("uid"),)
+    uid = session.get("uid")
+
+    if uid is None:
+        return None
+
+    row = one(
+        """
+        SELECT *
+        FROM users
+        WHERE id=?
+        """,
+        (uid,)
     )
+
+    if not row:
+        session.clear()
+        return None
+
+    if session.get("auth_version") != row["auth_version"]:
+        session.clear()
+        return None
+
+    return row
+
+
+def login_user(row):
+    session.clear()
+
+    session["uid"] = row["id"]
+
+    session["auth_version"] = row["auth_version"]
 
 
 def require_user():
