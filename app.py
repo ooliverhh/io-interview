@@ -5453,6 +5453,746 @@ def send_gmail_message(
             "unexpected_error"
         ) from None
 
+# ============================================================
+# AUTOMATIC ADMIN PAYMENT EMAIL NOTIFICATION
+# ============================================================
+
+def send_admin_payment_email(
+    uid,
+    username,
+    customer_email,
+    amount,
+    payment_method,
+    reference,
+    notification_type="completed",
+    notification_time=None
+):
+
+    if not PAYMENT_EMAIL_ENABLED:
+        return False
+
+    if not EMAIL_ENABLED or not ADMIN_EMAIL:
+
+        app.logger.error(
+            "[PAYMENT EMAIL] Gmail or admin email "
+            "is not configured."
+        )
+
+        return False
+
+    if notification_type not in (
+        "completed",
+        "pending"
+    ):
+
+        raise ValueError(
+            "Invalid payment notification type."
+        )
+
+    if notification_time is None:
+
+        notification_time = datetime.now(HK).strftime(
+            "%Y-%m-%d %H:%M:%S"
+        )
+
+    formatted_amount = f"HK${amount / 100:,.2f}"
+
+    customer_email = (
+        customer_email or "未綁定電郵地址"
+    )
+
+    # ========================================================
+    # PAYMENT STATUS
+    # ========================================================
+
+    if notification_type == "pending":
+
+        subject = (
+            "【IO 面試練習室】"
+            "🔔 新付款證明待審核 "
+            f"{formatted_amount}"
+        )
+
+        heading = "🔔 新付款證明待審核"
+
+        status = "等候管理員審核"
+
+        description = (
+            "有用戶提交了轉數快付款證明，"
+            "請登入管理介面核實實際收款。"
+        )
+
+        status_color = "#9a6700"
+
+        status_background = "#fff3d9"
+
+        button_text = "立即審核付款證明"
+
+        dashboard_url = (
+            BASE + "/admin/payments"
+        )
+
+        reference_label = "付款證明編號"
+
+        amount_label = "應付金額"
+
+        reminder = (
+            "付款證明並不代表已成功收款。"
+            "請先核實銀行交易紀錄才批准付款。"
+        )
+
+    else:
+
+        subject = (
+            "【IO 面試練習室】"
+            "✅ 新付款成功 "
+            f"{formatted_amount}"
+        )
+
+        heading = "✅ 新付款成功"
+
+        status = "付款已確認"
+
+        description = (
+            "用戶付款已確認，"
+            "無限次模擬面試練習通行證已開通。"
+        )
+
+        status_color = "#10665c"
+
+        status_background = "#e3f5ec"
+
+        button_text = "查看管理員控制台"
+
+        dashboard_url = BASE + "/admin"
+
+        reference_label = "訂單編號"
+
+        amount_label = "付款金額"
+
+        reminder = (
+            "此訂單已完成付款確認。"
+            "你可以登入管理員控制台查看訂單紀錄。"
+        )
+
+    # Clearly identify Stripe test payments.
+
+    if payment_method.startswith("Stripe") and not LIVE:
+
+        subject = "[測試付款] " + subject
+
+        heading = "🧪 測試付款成功"
+
+        status = "Stripe 測試模式"
+
+        description = (
+            "此為 Stripe 測試付款，"
+            "並沒有實際收取款項。"
+        )
+
+        reminder = (
+            "此通知只供測試用途，"
+            "不應計入實際營業收入。"
+        )
+
+    # ========================================================
+    # PLAIN TEXT EMAIL
+    # ========================================================
+
+    text_content = (
+        "IO 面試練習室\n"
+        "================================\n\n"
+
+        f"{heading}\n\n"
+
+        "管理員你好！\n\n"
+
+        f"{description}\n\n"
+
+        f"用戶名稱：{username}\n"
+
+        f"用戶 ID：{uid}\n"
+
+        f"註冊電郵：{customer_email}\n"
+
+        f"{amount_label}：{formatted_amount}\n"
+
+        f"付款方式：{payment_method}\n"
+
+        f"付款狀態：{status}\n"
+
+        f"{reference_label}：{reference}\n"
+
+        f"通知時間：{notification_time}（香港時間）\n\n"
+
+        "產品：無限次模擬面試練習通行證\n\n"
+
+        f"{reminder}\n\n"
+
+        f"管理介面：{dashboard_url}\n\n"
+
+        "================================\n"
+
+        "IO 面試練習室\n"
+
+        "此電郵由系統自動發送。"
+    )
+
+    # ========================================================
+    # ESCAPE DYNAMIC HTML VALUES
+    # ========================================================
+
+    safe_username = escape(str(username))
+
+    safe_uid = escape(str(uid))
+
+    safe_email = escape(str(customer_email))
+
+    safe_reference = escape(str(reference))
+
+    safe_method = escape(str(payment_method))
+
+    safe_time = escape(str(notification_time))
+
+    safe_url = escape(
+        dashboard_url,
+        quote=True
+    )
+
+    # ========================================================
+    # PROFESSIONAL HTML PAYMENT EMAIL
+    # ========================================================
+
+    html_content = f"""
+    <!doctype html>
+
+    <html lang="zh-HK">
+
+    <body style="
+        margin:0;
+        padding:20px;
+        background:#f2f7f5;
+        font-family:Arial,sans-serif;
+        color:#193f3b;
+    ">
+
+        <div style="
+            max-width:600px;
+            margin:auto;
+            background:white;
+            border:1px solid #d5e4df;
+            border-radius:18px;
+            overflow:hidden;
+        ">
+
+            <div style="
+                background:#103f3b;
+                padding:28px;
+                text-align:center;
+                color:white;
+            ">
+
+                <h1 style="
+                    margin:0;
+                    font-size:26px;
+                ">
+                    IO 面試練習室
+                </h1>
+
+                <p style="
+                    margin:8px 0 0;
+                    color:#d9eee9;
+                    font-size:15px;
+                ">
+                    管理員付款通知系統
+                </p>
+
+            </div>
+
+            <div style="
+                padding:25px;
+                line-height:1.8;
+            ">
+
+                <div style="
+                    background:{status_background};
+                    color:{status_color};
+                    border-radius:14px;
+                    padding:22px;
+                    text-align:center;
+                ">
+
+                    <h2 style="
+                        margin:0 0 10px;
+                        font-size:23px;
+                    ">
+                        {heading}
+                    </h2>
+
+                    <div style="
+                        font-size:14px;
+                        margin-bottom:4px;
+                    ">
+                        {amount_label}
+                    </div>
+
+                    <div style="
+                        font-size:36px;
+                        font-weight:bold;
+                    ">
+                        {formatted_amount}
+                    </div>
+
+                    <div style="
+                        font-size:15px;
+                        margin-top:8px;
+                        font-weight:bold;
+                    ">
+                        {status}
+                    </div>
+
+                </div>
+
+                <p>管理員你好！</p>
+
+                <p>{description}</p>
+
+                <h3 style="
+                    color:#10665c;
+                    margin-top:25px;
+                ">
+                    📋 訂單資料
+                </h3>
+
+                <table style="
+                    width:100%;
+                    border-collapse:collapse;
+                    font-size:15px;
+                ">
+
+                    <tr>
+                        <td style="
+                            background:#edf7f3;
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                            width:32%;
+                        ">
+                            用戶名稱
+                        </td>
+
+                        <td style="
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                            overflow-wrap:anywhere;
+                        ">
+                            <b>{safe_username}</b>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td style="
+                            background:#edf7f3;
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                        ">
+                            用戶 ID
+                        </td>
+
+                        <td style="
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                        ">
+                            {safe_uid}
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td style="
+                            background:#edf7f3;
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                        ">
+                            註冊電郵
+                        </td>
+
+                        <td style="
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                            word-break:break-all;
+                        ">
+                            {safe_email}
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td style="
+                            background:#edf7f3;
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                        ">
+                            購買產品
+                        </td>
+
+                        <td style="
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                        ">
+                            無限次模擬面試練習通行證
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td style="
+                            background:#edf7f3;
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                        ">
+                            {amount_label}
+                        </td>
+
+                        <td style="
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                            color:#10665c;
+                            font-weight:bold;
+                        ">
+                            {formatted_amount}
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td style="
+                            background:#edf7f3;
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                        ">
+                            付款方式
+                        </td>
+
+                        <td style="
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                        ">
+                            {safe_method}
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td style="
+                            background:#edf7f3;
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                        ">
+                            付款狀態
+                        </td>
+
+                        <td style="
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                            color:{status_color};
+                            font-weight:bold;
+                        ">
+                            {status}
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td style="
+                            background:#edf7f3;
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                        ">
+                            {reference_label}
+                        </td>
+
+                        <td style="
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                            word-break:break-all;
+                            font-size:13px;
+                        ">
+                            {safe_reference}
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td style="
+                            background:#edf7f3;
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                        ">
+                            通知時間
+                        </td>
+
+                        <td style="
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                        ">
+                            {safe_time}
+                            <br>
+                            <small>香港時間（UTC+8）</small>
+                        </td>
+                    </tr>
+
+                </table>
+
+                <div style="
+                    margin-top:22px;
+                    padding:15px;
+                    background:{status_background};
+                    color:{status_color};
+                    border-radius:10px;
+                    font-size:14px;
+                ">
+
+                    {reminder}
+
+                </div>
+
+                <div style="
+                    text-align:center;
+                    margin:30px 0;
+                ">
+
+                    <a href="{safe_url}"
+                       style="
+                           background:#10665c;
+                           color:white;
+                           padding:15px 25px;
+                           text-decoration:none;
+                           border-radius:10px;
+                           display:inline-block;
+                           font-size:16px;
+                           font-weight:bold;
+                       ">
+
+                        {button_text} →
+
+                    </a>
+
+                </div>
+
+                <hr style="
+                    border:0;
+                    border-top:1px solid #d5e4df;
+                    margin:25px 0;
+                ">
+
+                <div style="
+                    text-align:center;
+                    color:#617873;
+                    font-size:13px;
+                    line-height:1.8;
+                ">
+
+                    IO 面試練習室
+
+                    <br>
+
+                    管理員自動付款通知
+
+                    <br>
+
+                    此電郵由系統自動發送
+
+                    <br>
+
+                    請妥善保管用戶及付款資料
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </body>
+
+    </html>
+    """
+
+    # ========================================================
+    # SEND USING EXISTING GMAIL API
+    # ========================================================
+
+    return send_gmail_message(
+
+        recipient=ADMIN_EMAIL,
+
+        subject=subject,
+
+        text_content=text_content,
+
+        html_content=html_content
+
+    )
+
+
+# ============================================================
+# BACKGROUND PAYMENT EMAIL WORKER
+# ============================================================
+
+def payment_email_worker(payload):
+
+    try:
+
+        sent = send_admin_payment_email(
+            **payload
+        )
+
+        if sent:
+
+            app.logger.info(
+                "[PAYMENT EMAIL SUCCESS] "
+                "UID=%s Type=%s",
+                payload["uid"],
+                payload["notification_type"]
+            )
+
+            print(
+                "[PAYMENT EMAIL SUCCESS] "
+                "Gmail accepted admin notification.",
+                flush=True
+            )
+
+        else:
+
+            app.logger.warning(
+                "[PAYMENT EMAIL] Notification not sent."
+            )
+
+    except GmailServiceError as error:
+
+        app.logger.error(
+            "[PAYMENT EMAIL FAILED] "
+            "UID=%s Reason=%s",
+            payload["uid"],
+            error.reason
+        )
+
+    except Exception as error:
+
+        app.logger.error(
+            "[PAYMENT EMAIL FAILED] "
+            "UID=%s Error=%s",
+            payload["uid"],
+            type(error).__name__
+        )
+
+
+# ============================================================
+# QUEUE ADMIN PAYMENT NOTIFICATION
+# ============================================================
+
+def notify_admin_payment(
+    uid,
+    amount,
+    payment_method,
+    reference,
+    notification_type="completed"
+):
+
+    if not PAYMENT_EMAIL_ENABLED:
+        return False
+
+    if (
+        notification_type == "pending"
+        and not FPS_UPLOAD_EMAIL_ENABLED
+    ):
+        return False
+
+    if not EMAIL_ENABLED or not ADMIN_EMAIL:
+
+        app.logger.error(
+            "[PAYMENT EMAIL] Email configuration missing."
+        )
+
+        return False
+
+    try:
+
+        # Read database information within the Flask request.
+        # Do not share SQLite connections with background threads.
+
+        customer = one(
+            """
+            SELECT
+                id,
+                name,
+                email,
+                email_verified
+            FROM users
+            WHERE id=?
+            """,
+            (uid,)
+        )
+
+        if not customer:
+
+            app.logger.error(
+                "[PAYMENT EMAIL] Customer not found. UID=%s",
+                uid
+            )
+
+            return False
+
+        customer_email = (
+
+            customer["email"]
+
+            if customer["email_verified"]
+            and customer["email"]
+
+            else "未綁定電郵地址"
+
+        )
+
+        payload = {
+
+            "uid": customer["id"],
+
+            "username": customer["name"],
+
+            "customer_email": customer_email,
+
+            "amount": int(amount),
+
+            "payment_method": payment_method,
+
+            "reference": str(reference),
+
+            "notification_type": notification_type,
+
+            "notification_time": datetime.now(HK).strftime(
+                "%Y-%m-%d %H:%M:%S"
+            )
+
+        }
+
+        PAYMENT_EMAIL_EXECUTOR.submit(
+            payment_email_worker,
+            payload
+        )
+
+        print(
+            f"[PAYMENT EMAIL] Notification queued. "
+            f"UID={uid} Type={notification_type}",
+            flush=True
+        )
+
+        return True
+
+    except Exception as error:
+
+        app.logger.error(
+            "[PAYMENT EMAIL QUEUE FAILED] "
+            "UID=%s Error=%s",
+            uid,
+            type(error).__name__
+        )
+
+        # Email failure must not invalidate a payment.
+
+        return False
 
 # ============================================================
 # AUTOMATIC SIX-DIGIT VERIFICATION EMAIL
