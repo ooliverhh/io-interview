@@ -2148,27 +2148,119 @@ main{
     margin:auto;
     padding:20px;
 }
+/* ==========================================================
+   NAVIGATION BAR
+   ========================================================== */
 
 nav{
     background:#103f3b;
     color:white;
-    padding:17px 22px;
+    padding:14px 22px;
+    box-shadow:0 3px 12px #103f3b20;
 }
 
-nav div{
+.nav-container{
     max-width:880px;
     margin:auto;
     display:flex;
     justify-content:space-between;
     align-items:center;
-    gap:12px;
+    gap:15px;
     flex-wrap:wrap;
 }
 
-nav a{
+.nav-brand{
     color:white;
     text-decoration:none;
-    font-weight:700;
+    font-weight:800;
+    font-size:20px;
+    letter-spacing:.5px;
+}
+
+.nav-actions{
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    gap:15px;
+    flex-wrap:wrap;
+}
+
+.nav-username{
+    color:#d9eee9;
+    font-size:15px;
+    font-weight:500;
+    overflow-wrap:anywhere;
+}
+
+.nav-link{
+    color:white;
+    text-decoration:none;
+    font-weight:600;
+    font-size:15px;
+}
+
+.nav-link:hover{
+    color:#b9f5df;
+    text-decoration:underline;
+}
+
+.nav-logout-form{
+    display:inline-flex;
+    align-items:center;
+    margin:0;
+    padding:0;
+}
+
+.nav-logout-button{
+    background:#ffffff18;
+    color:white;
+    border:1px solid #ffffff65;
+    padding:7px 16px;
+    border-radius:8px;
+    font-size:15px;
+    font-weight:600;
+    margin:0;
+    cursor:pointer;
+    transition:background .2s;
+}
+
+.nav-logout-button:hover{
+    background:#b43d3d;
+    border-color:#b43d3d;
+}
+
+@media(max-width:600px){
+
+    nav{
+        padding:12px 15px;
+    }
+
+    .nav-container{
+        gap:12px;
+    }
+
+    .nav-brand{
+        font-size:18px;
+    }
+
+    .nav-actions{
+        gap:12px;
+        justify-content:flex-start;
+    }
+
+    .nav-username{
+        font-size:14px;
+    }
+
+    .nav-link{
+        font-size:14px;
+    }
+
+    .nav-logout-button{
+        padding:6px 12px;
+        font-size:14px;
+    }
+}
 }
 
 h1,h2,h3{
