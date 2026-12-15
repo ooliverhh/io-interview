@@ -8957,61 +8957,222 @@ def buy():
         return redirect("/pay", 303)
 
 
+# ============================================================
+# STRIPE WEBHOOK WITH AUTOMATIC ADMIN EMAIL
+# ============================================================
+
 @app.post("/stripe/webhook")
 def webhook():
-    if not STRIPE_ENABLED:
-        return "", 503
 
-    try:
-        event = stripe.Webhook.construct_event(
-            request.get_data(),
-            request.headers.get("Stripe-Signature", ""),
-            WEBHOOK_SECRET
+    if not STRIPE_ENABLED:
+
+        app.logger.error(
+            "[STRIPE ERROR] Stripe is not configured."
         )
 
-    except (ValueError, stripe.SignatureVerificationError):
+        return "", 503
+
+    # ========================================================
+    # VERIFY STRIPE WEBHOOK SIGNATURE
+    # ========================================================
+
+    try:
+
+        event = stripe.Webhook.construct_event(
+
+            request.get_data(),
+
+            request.headers.get(
+                "Stripe-Signature",
+                ""
+            ),
+
+            WEBHOOK_SECRET
+
+        )
+
+    except (
+        ValueError,
+        stripe.SignatureVerificationError
+    ):
+
+        app.logger.error(
+            "[STRIPE ERROR] Invalid webhook signature."
+        )
+
         return "Invalid webhook", 400
 
-    if event["type"] != "checkout.session.completed":
+    print(
+        f"[STRIPE] Received event: {event['type']}",
+        flush=True
+    )
+
+    # ========================================================
+    # CHECK EVENT TYPE
+    # ========================================================
+
+    if event["type"] not in (
+
+        "checkout.session.completed",
+
+        "checkout.session.async_payment_succeeded"
+
+    ):
+
         return "", 200
 
+    # ========================================================
+    # VERIFY LIVE OR TEST MODE
+    # ========================================================
+
     if event["livemode"] != LIVE:
+
+        app.logger.warning(
+            "[STRIPE] Live/test mode mismatch."
+        )
+
         return "", 200
 
     checkout = event["data"]["object"]
 
+    # ========================================================
+    # VERIFY PAYMENT STATUS
+    # ========================================================
+
     if (
+
         checkout["mode"] != "payment"
+
         or checkout["payment_status"] != "paid"
+
         or checkout["currency"] != "hkd"
+
     ):
+
+        print(
+            "[STRIPE] Payment not confirmed or "
+            "incorrect currency.",
+            flush=True
+        )
+
         return "", 200
 
+    # ========================================================
+    # FIND LOCAL ORDER
+    # ========================================================
+
     order = one(
-        "SELECT * FROM orders WHERE ref=?",
-        (checkout["client_reference_id"],)
+        """
+        SELECT *
+        FROM orders
+        WHERE ref=?
+        """,
+        (
+            checkout["client_reference_id"],
+        )
     )
 
     if not order:
+
+        app.logger.warning(
+            "[STRIPE] Local order not found."
+        )
+
         return "", 200
 
     if not order["checkout"]:
+
         return "Pending", 503
 
+    # ========================================================
+    # VERIFY CHECKOUT AND PAYMENT AMOUNT
+    # ========================================================
+
     if (
+
         order["checkout"] != checkout["id"]
+
         or order["amount"] != checkout["amount_total"]
+
     ):
+
+        app.logger.error(
+            "[STRIPE ERROR] Payment details mismatch."
+        )
+
         return "Mismatch", 400
 
+    # ========================================================
+    # UPDATE PAID ORDER
+    # ========================================================
+
     with db():
+
         db().execute(
+            "BEGIN IMMEDIATE"
+        )
+
+        result = db().execute(
             """
             UPDATE orders
+
             SET paid=1
-            WHERE ref=? AND paid=0
+
+            WHERE ref=?
+
+            AND checkout=?
+
+            AND amount=?
+
+            AND paid=0
             """,
-            (order["ref"],)
+            (
+                order["ref"],
+                checkout["id"],
+                checkout["amount_total"]
+            )
+        )
+
+        newly_paid = result.rowcount == 1
+
+    # ========================================================
+    # AUTOMATIC ADMIN EMAIL NOTIFICATION
+    # ========================================================
+
+    if newly_paid:
+
+        print(
+            f"[STRIPE SUCCESS] "
+            f"UID={order['uid']} "
+            f"Amount=HK${order['amount'] / 100:.2f}",
+            flush=True
+        )
+
+        queued = notify_admin_payment(
+
+            uid=order["uid"],
+
+            amount=order["amount"],
+
+            payment_method="Stripe 信用卡付款",
+
+            reference=order["ref"],
+
+            notification_type="completed"
+
+        )
+
+        print(
+            f"[STRIPE EMAIL] Queued={queued}",
+            flush=True
+        )
+
+    else:
+
+        print(
+            "[STRIPE] Order already processed. "
+            "No duplicate notification.",
+            flush=True
         )
 
     return "", 200
