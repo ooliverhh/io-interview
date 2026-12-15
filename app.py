@@ -1,4 +1,9 @@
 # io-interview
+
+# ============================================================
+# IMPORTS
+# ============================================================
+
 import json
 import math
 import os
@@ -8,16 +13,20 @@ import secrets
 import sqlite3
 import time
 import urllib.request
+import urllib.error
 import base64
+import hashlib
+import hmac
+import requests
 
 from email.message import EmailMessage
 from email.utils import formataddr
+from email.policy import SMTP
 
 from google.oauth2.credentials import Credentials
 
 from google.auth.transport.requests import (
     AuthorizedSession,
-    Request as GoogleAuthRequest,
 )
 
 from google.auth.exceptions import (
@@ -25,17 +34,18 @@ from google.auth.exceptions import (
     TransportError,
 )
 
-import requests
-import urllib.error
-import hashlib
-import hmac
-
 from email_validator import (
     validate_email,
     EmailNotValidError,
 )
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import (
+    date,
+    datetime,
+    timedelta,
+    timezone,
+)
+
 from pathlib import Path
 
 import stripe
@@ -59,28 +69,50 @@ from werkzeug.security import (
     check_password_hash,
 )
 
+
 # ============================================================
-# CONFIGURATION
+# APPLICATION CONFIGURATION
 # ============================================================
 
 ROOT = Path(__file__).resolve().parent
 
 DATA_DIR = Path(
-    os.getenv("DATA_DIR", str(ROOT))
+    os.getenv(
+        "DATA_DIR",
+        str(ROOT)
+    )
 ).resolve()
 
-DATA_DIR.mkdir(parents=True, exist_ok=True)
+DATA_DIR.mkdir(
+    parents=True,
+    exist_ok=True
+)
 
 DB = Path(
-    os.getenv("DB_PATH", str(DATA_DIR / "shop.sqlite3"))
+    os.getenv(
+        "DB_PATH",
+        str(DATA_DIR / "shop.sqlite3")
+    )
 ).resolve()
 
-DB.parent.mkdir(parents=True, exist_ok=True)
+DB.parent.mkdir(
+    parents=True,
+    exist_ok=True
+)
+
+
+# ============================================================
+# STORAGE DIRECTORIES
+# ============================================================
 
 AUDIO_DIR = DATA_DIR / "audio"
+
 PROOF_DIR = DATA_DIR / "proofs"
+
 QR_DIR = DATA_DIR / "qr"
+
 VIDEO_DIR = DATA_DIR / "videos"
+
 BACKUP_DIR = DATA_DIR / "backups"
 
 EXTRA = ROOT / "extra_questions.json"
@@ -92,39 +124,72 @@ for directory in (
     VIDEO_DIR,
     BACKUP_DIR,
 ):
-    directory.mkdir(parents=True, exist_ok=True)
 
+    directory.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+
+# ============================================================
+# WEBSITE SETTINGS
+# ============================================================
 
 BASE = os.getenv(
-    "BASE_URL", "http://127.0.0.1:5000"
-).rstrip("/")
+    "BASE_URL",
+    "http://127.0.0.1:5000"
+).strip().rstrip("/")
 
-HK = timezone(timedelta(hours=8))
+HK = timezone(
+    timedelta(hours=8)
+)
 
+# HK$99.00
 PRICE = 9900
 
+
+# ============================================================
+# ADMINISTRATOR CONFIGURATION
+# ============================================================
+
 ADMIN_USER = os.getenv(
-    "ADMIN_USER", "admin"
+    "ADMIN_USER",
+    "admin"
 ).strip().casefold()
 
 ADMIN_PASSWORD = os.getenv(
-    "ADMIN_PASSWORD", ""
+    "ADMIN_PASSWORD",
+    ""
 )
 
+
+# ============================================================
+# AI QUESTION GENERATION CONFIGURATION
+# ============================================================
+
 OPENAI_API_KEY = os.getenv(
-    "OPENAI_API_KEY", ""
+    "OPENAI_API_KEY",
+    ""
 ).strip()
 
 OPENAI_MODEL = os.getenv(
-    "OPENAI_MODEL", "gpt-4o-mini"
+    "OPENAI_MODEL",
+    "gpt-4o-mini"
 ).strip()
 
+
+# ============================================================
+# STRIPE PAYMENT CONFIGURATION
+# ============================================================
+
 STRIPE_KEY = os.getenv(
-    "STRIPE_SECRET_KEY", ""
+    "STRIPE_SECRET_KEY",
+    ""
 ).strip()
 
 WEBHOOK_SECRET = os.getenv(
-    "STRIPE_WEBHOOK_SECRET", ""
+    "STRIPE_WEBHOOK_SECRET",
+    ""
 ).strip()
 
 STRIPE_ENABLED = bool(
@@ -133,61 +198,99 @@ STRIPE_ENABLED = bool(
 
 stripe.api_key = STRIPE_KEY
 
-LIVE = STRIPE_KEY.startswith("sk_live_")
+LIVE = STRIPE_KEY.startswith(
+    "sk_live_"
+)
 
 if LIVE and not BASE.startswith("https://"):
+
     raise RuntimeError(
         "Live Stripe payments require HTTPS BASE_URL."
     )
 
 
-APP_SECRET = os.getenv("APP_SECRET", "")
+# ============================================================
+# APPLICATION SECRET
+# ============================================================
+
+APP_SECRET = os.getenv(
+    "APP_SECRET",
+    ""
+)
 
 if len(APP_SECRET) < 32:
+
     raise RuntimeError(
         "APP_SECRET must contain at least 32 characters."
     )
 
 
-app = Flask(__name__, static_folder=None)
+# ============================================================
+# FLASK APPLICATION
+# ============================================================
 
-app.config.update(
-    SECRET_KEY=APP_SECRET,
-    SESSION_COOKIE_HTTPONLY=True,
-    SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=BASE.startswith("https://"),
-    MAX_CONTENT_LENGTH=105 * 1024 * 1024,
+app = Flask(
+    __name__,
+    static_folder=None
 )
 
-VIDEO_LIMIT = 100 * 1024 * 1024
-FILE_LIMIT = 15 * 1024 * 1024
+app.config.update(
+
+    SECRET_KEY=APP_SECRET,
+
+    SESSION_COOKIE_HTTPONLY=True,
+
+    SESSION_COOKIE_SAMESITE="Lax",
+
+    SESSION_COOKIE_SECURE=BASE.startswith(
+        "https://"
+    ),
+
+    MAX_CONTENT_LENGTH=105 * 1024 * 1024,
+
+)
+
 
 # ============================================================
-# EMAIL VERIFICATION CONFIGURATION
+# FILE UPLOAD LIMITS
 # ============================================================
+
+# Maximum demonstration video: 100MB
+
+VIDEO_LIMIT = 100 * 1024 * 1024
+
+# Maximum audio and payment proof file: 15MB
+
+FILE_LIMIT = 15 * 1024 * 1024
+
+
 # ============================================================
 # GOOGLE GMAIL API CONFIGURATION
 # ============================================================
 
 GOOGLE_CLIENT_ID = os.getenv(
-    "GOOGLE_CLIENT_ID", ""
+    "GOOGLE_CLIENT_ID",
+    ""
 ).strip()
 
 GOOGLE_CLIENT_SECRET = os.getenv(
-    "GOOGLE_CLIENT_SECRET", ""
+    "GOOGLE_CLIENT_SECRET",
+    ""
 ).strip()
 
 GOOGLE_REFRESH_TOKEN = os.getenv(
-    "GOOGLE_REFRESH_TOKEN", ""
+    "GOOGLE_REFRESH_TOKEN",
+    ""
 ).strip()
 
 GMAIL_SENDER = os.getenv(
-    "GMAIL_SENDER", ""
+    "GMAIL_SENDER",
+    ""
 ).strip()
 
 
 # ============================================================
-# GMAIL API SETTINGS
+# GMAIL API ENDPOINTS
 # ============================================================
 
 GMAIL_SCOPES = [
@@ -205,66 +308,133 @@ GMAIL_SEND_ENDPOINT = (
 
 GMAIL_TIMEOUT = 15
 
+GMAIL_DISPLAY_NAME = "IO 面試練習室"
+
 
 # ============================================================
-# CONFIGURATION VALIDATION
+# GMAIL CONFIGURATION VALIDATION
 # ============================================================
 
 EMAIL_CONFIG = {
-    "GOOGLE_CLIENT_ID": GOOGLE_CLIENT_ID,
-    "GOOGLE_CLIENT_SECRET": GOOGLE_CLIENT_SECRET,
-    "GOOGLE_REFRESH_TOKEN": GOOGLE_REFRESH_TOKEN,
-    "GMAIL_SENDER": GMAIL_SENDER,
+
+    "GOOGLE_CLIENT_ID":
+        GOOGLE_CLIENT_ID,
+
+    "GOOGLE_CLIENT_SECRET":
+        GOOGLE_CLIENT_SECRET,
+
+    "GOOGLE_REFRESH_TOKEN":
+        GOOGLE_REFRESH_TOKEN,
+
+    "GMAIL_SENDER":
+        GMAIL_SENDER,
+
 }
 
 MISSING_EMAIL_CONFIG = [
+
     name
+
     for name, value in EMAIL_CONFIG.items()
+
     if not value
+
 ]
 
 EMAIL_ENABLED = not MISSING_EMAIL_CONFIG
 
-if EMAIL_ENABLED:
+GMAIL_SENDER_VALID = False
+
+if GMAIL_SENDER:
 
     try:
 
-        validate_email(
+        sender_result = validate_email(
             GMAIL_SENDER,
             check_deliverability=False,
             allow_smtputf8=False
         )
 
+        GMAIL_SENDER = sender_result.normalized
+
+        GMAIL_SENDER_VALID = True
+
     except EmailNotValidError:
+
+        GMAIL_SENDER_VALID = False
 
         EMAIL_ENABLED = False
 
-        print(
-            "[EMAIL ERROR] GMAIL_SENDER is not "
-            "a valid email address.",
-            flush=True
-        )
+
+# ============================================================
+# EMAIL VERIFICATION SETTINGS
+# ============================================================
+
+# Verification code expires after 10 minutes.
+
+EMAIL_CODE_EXPIRY = 600
+
+# Users must wait 60 seconds before requesting another code.
+
+EMAIL_CODE_COOLDOWN = 60
+
+# Maximum incorrect attempts for each verification code.
+
+EMAIL_MAX_ATTEMPTS = 5
+
+# Maximum requests per email address per hour.
+
+EMAIL_HOURLY_LIMIT = 5
+
+# Maximum requests across the website per hour.
+
+EMAIL_GLOBAL_HOURLY_LIMIT = 100
 
 
 # ============================================================
-# STARTUP DIAGNOSTICS
+# EMAIL SERVICE STARTUP DIAGNOSTICS
 # ============================================================
+
+print(
+    "=" * 60,
+    flush=True
+)
+
+print(
+    "[SYSTEM] IO Interview application starting.",
+    flush=True
+)
 
 if EMAIL_ENABLED:
 
     print(
-        "[EMAIL] Gmail API configuration present.",
+        "[EMAIL] Gmail configuration present.",
         flush=True
     )
 
     print(
-        "[EMAIL] Automatic verification email enabled.",
+        "[EMAIL] Automatic verification service enabled.",
         flush=True
     )
 
     print(
-        "[EMAIL] Gmail authentication will be checked "
-        "when sending an email.",
+        "[EMAIL] Registration verification enabled.",
+        flush=True
+    )
+
+    print(
+        "[EMAIL] Password reset verification enabled.",
+        flush=True
+    )
+
+    print(
+        "[EMAIL] Existing account email linking enabled.",
+        flush=True
+    )
+
+    print(
+        "[EMAIL] Gmail authorization will be checked "
+        "during email submission.",
         flush=True
     )
 
@@ -278,30 +448,217 @@ else:
     if MISSING_EMAIL_CONFIG:
 
         print(
-            "[EMAIL ERROR] Missing variables: "
+            "[EMAIL ERROR] Missing environment variables: "
             + ", ".join(MISSING_EMAIL_CONFIG),
             flush=True
         )
 
+    if GMAIL_SENDER and not GMAIL_SENDER_VALID:
+
+        print(
+            "[EMAIL ERROR] GMAIL_SENDER format is invalid.",
+            flush=True
+        )
+
+print(
+    f"[EMAIL] Verification expiry: "
+    f"{EMAIL_CODE_EXPIRY // 60} minutes.",
+    flush=True
+)
+
+print(
+    f"[EMAIL] Request cooldown: "
+    f"{EMAIL_CODE_COOLDOWN} seconds.",
+    flush=True
+)
+
+print(
+    "=" * 60,
+    flush=True
+)
+
 
 # ============================================================
-# EMAIL VERIFICATION SETTINGS
+# INTERVIEW PLAN
 # ============================================================
 
-# Verification code expires after 10 minutes.
-EMAIL_CODE_EXPIRY = 600
+PLAN = [
 
-# Wait 60 seconds before another request.
-EMAIL_CODE_COOLDOWN = 60
+    (
+        "intro",
+        "自我介紹",
+        1,
+        180
+    ),
 
-# Maximum incorrect verification attempts.
-EMAIL_MAX_ATTEMPTS = 5
+    (
+        "personal",
+        "個人題",
+        2,
+        120
+    ),
 
-# Maximum requests per email address per hour.
-EMAIL_HOURLY_LIMIT = 5
+    (
+        "situation",
+        "情景題",
+        2,
+        240
+    ),
 
-# Maximum requests across the application per hour.
-EMAIL_GLOBAL_HOURLY_LIMIT = 100
+    (
+        "news",
+        "時事題",
+        1,
+        240
+    ),
+
+    (
+        "department",
+        "部門題",
+        2,
+        180
+    ),
+
+    (
+        "national",
+        "國情題",
+        1,
+        180
+    ),
+
+]
+
+
+# ============================================================
+# INTERVIEW TOTAL TIME
+# ============================================================
+
+TOTAL = sum(
+
+    count * seconds
+
+    for _, _, count, seconds in PLAN
+
+)
+
+
+# ============================================================
+# TOTAL NUMBER OF QUESTIONS
+# ============================================================
+
+QUESTION_COUNT = sum(
+
+    count
+
+    for _, _, count, _ in PLAN
+
+)
+
+
+# ============================================================
+# INTERVIEW SECTION NAMES
+# ============================================================
+
+SECTIONS = {
+
+    key: label
+
+    for key, label, _, _ in PLAN
+
+}
+
+# ============================================================
+# DATABASE
+# ============================================================
+
+def db():
+if "db" not in g:
+g.db = sqlite3.connect(
+DB,
+timeout=30
+)
+
+g.db.row_factory = sqlite3.Row
+
+g.db.execute("PRAGMA foreign_keys=ON")
+g.db.execute("PRAGMA busy_timeout=30000")
+
+return g.db
+
+
+@app.teardown_appcontext
+def close_db(error=None):
+connection = g.pop("db", None)
+
+if connection is not None:
+connection.close()
+
+
+def one(sql, args=()):
+return db().execute(sql, args).fetchone()
+
+
+def all_rows(sql, args=()):
+return db().execute(sql, args).fetchall()
+
+
+def setting(key, default=""):
+row = one(
+"SELECT value FROM settings WHERE key=?",
+(key,)
+)
+
+return row["value"] if row else default
+
+
+def save_setting(key, value):
+db().execute(
+"""
+INSERT INTO settings(key,value)
+VALUES (?,?)
+ON CONFLICT(key)
+DO UPDATE SET value=excluded.value
+""",
+(key, str(value))
+)
+
+
+def encode(value):
+return json.dumps(
+value,
+ensure_ascii=False
+)
+
+
+def parse_follow(raw):
+if isinstance(raw, list):
+return [
+str(x).strip()
+for x in raw
+if str(x).strip()
+]
+
+if not raw:
+return []
+
+try:
+parsed = json.loads(raw)
+
+if isinstance(parsed, list):
+return [
+str(x).strip()
+for x in parsed
+if str(x).strip()
+]
+
+except (ValueError, TypeError):
+pass
+
+return [
+line.strip()
+for line in str(raw).splitlines()
+if line.strip()
+]
 
 # ---------- Question bank ----------
 
