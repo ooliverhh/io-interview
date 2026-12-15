@@ -482,7 +482,72 @@ if GMAIL_SENDER:
 
         EMAIL_ENABLED = False
 
+# ============================================================
+# PAYMENT EMAIL STARTUP DIAGNOSTICS
+# ============================================================
 
+print(
+    "=" * 60,
+    flush=True
+)
+
+print(
+    "[PAYMENT EMAIL] Starting notification diagnostics.",
+    flush=True
+)
+
+print(
+    f"[PAYMENT EMAIL] Gmail enabled: {EMAIL_ENABLED}",
+    flush=True
+)
+
+print(
+    f"[PAYMENT EMAIL] Admin address configured: "
+    f"{bool(ADMIN_EMAIL)}",
+    flush=True
+)
+
+print(
+    f"[PAYMENT EMAIL] Payment notification enabled: "
+    f"{PAYMENT_EMAIL_ENABLED}",
+    flush=True
+)
+
+print(
+    f"[PAYMENT EMAIL] FPS upload notification enabled: "
+    f"{FPS_UPLOAD_EMAIL_ENABLED}",
+    flush=True
+)
+
+print(
+    f"[PAYMENT EMAIL] Using Gmail sender as recipient: "
+    f"{bool(ADMIN_EMAIL and ADMIN_EMAIL == GMAIL_SENDER)}",
+    flush=True
+)
+
+if (
+    EMAIL_ENABLED
+    and ADMIN_EMAIL
+    and PAYMENT_EMAIL_ENABLED
+):
+
+    print(
+        "[PAYMENT EMAIL] Configuration checks passed.",
+        flush=True
+    )
+
+else:
+
+    print(
+        "[PAYMENT EMAIL ERROR] Payment notification "
+        "configuration is incomplete or disabled.",
+        flush=True
+    )
+
+print(
+    "=" * 60,
+    flush=True
+)
 # ============================================================
 # EMAIL VERIFICATION SETTINGS
 # ============================================================
