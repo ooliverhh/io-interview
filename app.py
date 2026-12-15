@@ -8,6 +8,13 @@ import secrets
 import sqlite3
 import time
 import urllib.request
+import base64
+
+from email.message import EmailMessage
+from email.utils import formataddr
+
+from google.oauth2.credentials import Credentials
+from google.auth.transport.requests import AuthorizedSession
 import urllib.error
 import hashlib
 import hmac
