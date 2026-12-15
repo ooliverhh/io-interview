@@ -3437,10 +3437,42 @@ def create_email_challenge(email, purpose, link_uid=None):
                     (challenge_id,)
                 )
 
+            # Gmail API safe error diagnostics
+
+            google_reason = "unknown"
+
+            allowed_reasons = (
+                "invalid_client",
+                "invalid_grant",
+                "invalid_scope",
+                "invalid_request",
+                "unauthorized_client",
+                "access_denied",
+                "deleted_client",
+                "temporarily_unavailable",
+                "server_error",
+            )
+
+            for item in getattr(error, "args", ()):
+
+                if isinstance(item, dict):
+                    reason = item.get("error")
+
+                    if reason in allowed_reasons:
+                        google_reason = reason
+                        break
+
+                elif isinstance(item, str):
+                    reason = item.split(":", 1)[0].strip()
+
+                    if reason in allowed_reasons:
+                        google_reason = reason
+                        break
+
             app.logger.error(
-                "Email delivery failed. Type=%s Status=%s",
+                "[GMAIL ERROR] Type=%s Reason=%s",
                 type(error).__name__,
-                getattr(error, "code", "unknown")
+                google_reason
             )
 
     # Store only a random verification reference.
