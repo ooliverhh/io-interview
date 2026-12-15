@@ -6433,7 +6433,7 @@ def home():
 
             </div>
 
-            <div style="
+        <div style="
                 text-align:center;
                 margin-top:15px;
             ">
@@ -6449,13 +6449,11 @@ def home():
         </div>
 
     </article>
+
     {% if not u %}
 
     <article>
-        <h2>🎁 免費試用一次完整模擬面試</h2>
-    {% if not u %}
 
-    <article>
         <h2>🎁 免費試用一次完整模擬面試</h2>
 
         <p>
