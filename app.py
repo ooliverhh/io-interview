@@ -8856,8 +8856,8 @@ def confirm_email():
 
         confirm = request.form.get("pwd2", "")
 
-        if not 12 <= len(password) <= 256:
-            abort(400, "密碼須為12至256個字元。")
+        if not 8 <= len(password) <= 256:
+            abort(400, "密碼須為8至256個字元。")
 
         if password != confirm:
             abort(400, "兩次輸入的密碼不一致。")
