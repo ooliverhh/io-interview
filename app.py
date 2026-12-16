@@ -1101,9 +1101,8 @@ def essay(data, language):
         **data,
         "type": "essay",
         "language": language,
-        "minutes": 60,
+        "minutes": data.get("minutes", 60),
     }
-
 
 # ============================================================
 # COMPLETE EXAMINATION REGISTRATION
