@@ -354,64 +354,77 @@ def questions(raw):
 # ============================================================
 
 A_EN_PASSAGE = """
-A district office introduced an online appointment system
-to reduce overcrowding and improve administrative efficiency.
+In recent years, the Government has increasingly emphasised the importance
+of evidence-based policy-making. One mechanism that has attracted particular
+attention is the regulatory impact assessment (RIA), a structured process for
+evaluating the likely consequences of proposed legislation before it is
+enacted. Proponents argue that RIA enhances transparency, reduces unintended
+consequences and improves the quality of regulation. Critics, however,
+contend that the process can become a bureaucratic formality, particularly
+when assessments are conducted under severe time constraints or when
+political considerations override technical findings.
 
-During the first three months, the average waiting time for
-visitors with appointments fell from 42 minutes to 18 minutes.
-However, complaints from elderly residents increased.
+A comprehensive RIA typically requires officials to identify the problem
+being addressed, articulate the objectives of the proposal, compare
+alternative options, assess costs and benefits, and outline arrangements for
+monitoring and evaluation. The exercise is intended to compel policymakers
+to consider whether regulation is genuinely necessary, rather than assuming
+that legislative intervention is the default response. In jurisdictions where
+RIA has been implemented rigorously, it has sometimes revealed that
+lighter-touch alternatives — such as voluntary codes or public education —
+could achieve comparable outcomes at lower cost.
 
-A subsequent survey revealed that some residents experienced
-difficulties navigating the booking website. Others lacked
-smartphones or reliable internet access.
+Nevertheless, the effectiveness of RIA depends heavily on institutional
+capacity and political will. Where assessment units are understaffed or lack
+access to reliable data, the resulting analyses may be superficial.
+Furthermore, if assessments are commissioned only after a policy direction
+has been decided, their capacity to influence outcomes is severely limited.
+Some observers therefore advocate embedding RIA requirements in the earliest
+stages of policy development, alongside independent quality assurance and
+public disclosure of methodology and findings.
 
-The district office therefore retained a limited number of
-walk-in appointments and established an assistance counter.
-
-Six months later, overall satisfaction had improved, although
-operating costs remained slightly higher than before.
-
-The experience suggests that technological innovation should
-not be evaluated solely by its ability to reduce processing
-time. Public services must remain accessible to citizens with
-different needs and abilities.
-
-Questions 1–8 refer to this passage.
+Perhaps the most significant lesson is that RIA should not be regarded as a
+mere compliance exercise. Its value lies in fostering a disciplined habit of
+asking difficult questions: what evidence supports the proposed intervention,
+who bears the costs, and how will success be measured. A government that
+treats such questions seriously is likely to produce better regulation, and
+to command greater public confidence in the decisions it makes.
 """
 
 
 A_EN = questions("""
-What is the main purpose of the passage?|To explain the importance of inclusive service reform|To recommend closing district offices|To discourage all technological development|To promote higher service charges|The author emphasises both efficiency and accessibility.
-What was the original objective of the appointment system?|To reduce overcrowding and improve efficiency|To increase application fees|To eliminate all staff positions|To attract overseas visitors|The opening paragraph states the original objective.
-By how many minutes did waiting time decrease?|24|18|42|60|42 minus 18 equals 24 minutes.
-Why did some elderly residents complain?|They experienced difficulties using the platform|They preferred higher charges|The office closed permanently|Their applications were automatically rejected|The survey identified difficulties with digital access.
-What does retained most nearly mean?|Kept|Cancelled|Rejected|Transferred|Retained means continued to provide.
-Which measure was introduced following the survey?|An assistance counter|A compulsory smartphone scheme|A new application charge|A reduction in public services|The office established an assistance counter.
-Which statement is supported by the passage?|Satisfaction improved despite slightly higher costs|Operating costs disappeared|Every resident preferred online booking|The online system was abandoned|The passage reports improved satisfaction alongside higher costs.
-What is the author's attitude towards technology?|Supportive but cautious|Entirely hostile|Unconditionally enthusiastic|Completely indifferent|The author recognises benefits while acknowledging limitations.
-Neither of the two proposals ____ satisfactory in formal written English.|is|have|being|were being considered as|Neither is treated as singular here.
-The officer insisted that the application ____ reconsidered.|be|being|has|to be|The formal mandative subjunctive uses the base form.
-Had the department acted earlier, the delay ____ avoided.|could have been|will be|can be|is|This is a third conditional referring to the past.
-The information supplied by the applicants ____ confidential.|is|are|have|were|Information is an uncountable singular noun.
-The committee is responsible ____ reviewing applications.|for|of|with|at|Responsible for is the correct collocation.
-No sooner had the meeting begun ____ the alarm sounded.|than|when|that|then|No sooner is paired with than.
-The proposal was rejected ____ its excessive cost.|because of|although|despite of|even though|Because of introduces a noun phrase.
-Applicants should refrain ____ submitting duplicate forms.|from|to|with|by|Refrain from takes a gerund.
-The report provides a comprehensive ____ of the problem.|analysis|analyse|analytical|analytically|A noun is required after the adjective.
-Only after the investigation ____ the cause of the delay.|did the team discover|the team discovered|the team discovering|has discover the team|A fronted restrictive expression requires inversion.
-Correct the sentence: Each of the officers have received training.|Each of the officers has received training.|Each of the officers having received training.|Each of the officers receive training yesterday.|Each of the officers have receives training.|Each requires a singular verb.
-Correct the sentence: We discussed about the proposal.|We discussed the proposal.|We discussed on the proposal.|We discussed for the proposal.|We discussed to the proposal.|Discuss takes a direct object.
-Identify the incorrect word: The measures will positively effect public confidence.|effect|measures|positively|confidence|Affect means influence in this context.
-Choose the correct sentence about equipment.|The equipment was delivered yesterday.|The equipments was delivered yesterday.|The equipment were delivered yesterday.|The equipments have deliver yesterday.|Equipment is uncountable.
-Choose the correct sentence about complaints.|The number of complaints has decreased.|The number of complaints have decreased.|The number of complaints are decreased yesterday.|The number of complaints decrease last week.|The number is singular.
-Correct the expression: Despite of the delay.|Despite the delay|Despite to the delay|Despite for the delay|Despite although the delay|Despite does not take of.
-Which expression is most concise?|We will review the policy.|We will undertake a review of the policy in question.|We will engage in an activity of policy review.|We will proceed to carry out the reviewing of the policy.|The direct verb avoids unnecessary wording.
-The service is faster. ____ some users still require assistance.|However,|Similarly,|For example,|In other words,|However introduces a contrasting consideration.
-Which sentence best introduces a paragraph about accessibility?|Digital services must accommodate different abilities.|The office walls were repainted.|The building is relatively old.|The meeting ended at noon.|The correct answer introduces the relevant topic.
-Choose the clearest sentence indicating the applicant was confused.|The applicant was confused when the officer spoke to him.|He was confused when he spoke to him.|Someone was confused by someone.|The confusion was confusing to him.|Naming the applicant removes ambiguity.
-Which is the strongest conclusion for a pilot programme report?|Evaluate costs and benefits before expansion.|Every programme must succeed.|Further evidence is unnecessary.|All difficulties will automatically disappear.|Evaluation supports a reasoned decision.
-Which sentence uses parallel structure correctly?|The team collected evidence, interviewed witnesses and prepared a report.|The team collected evidence, interviewing witnesses and prepares a report.|The team collecting evidence, interviewed witnesses and reporting.|The team collected evidence, to interview witnesses and prepares reports.|All actions use parallel past-tense verbs.
+What is the main purpose of the passage?|To evaluate the strengths and limitations of regulatory impact assessment|To argue that all regulation should be abolished|To describe the history of the civil service|To promote the use of voluntary codes over legislation|The passage examines both the rationale for RIA and its limitations.
+What does the passage identify as the primary function of a regulatory impact assessment?|To evaluate the likely consequences of proposed legislation before enactment|To replace the legislature in drafting laws|To increase the number of regulations|To eliminate public consultation|The first paragraph defines RIA as a structured process for evaluating consequences before enactment.
+According to proponents, which of the following is a benefit of RIA?|It enhances transparency and improves regulatory quality|It guarantees that no regulation will ever be challenged|It removes the need for parliamentary scrutiny|It eliminates all administrative costs|The passage states that proponents argue RIA enhances transparency, reduces unintended consequences and improves quality.
+What do critics contend about RIA?|It may become a bureaucratic formality under time pressure|It is always too expensive to conduct|It has never been implemented anywhere|It is unconstitutional|The passage says critics contend the process can become a bureaucratic formality, especially under time constraints.
+In the passage, "lighter-touch alternatives" most nearly means:|Less intrusive policy instruments|Instruments that are physically lighter|Options that require less legislation but more enforcement|Alternatives that apply only to small businesses|Context indicates less intrusive instruments such as voluntary codes or public education.
+Which of the following is mentioned as an example of a lighter-touch alternative?|Voluntary codes|Criminal prosecution|Mandatory licensing|Statutory prohibition|The passage explicitly mentions voluntary codes and public education.
+What does the passage say may limit the effectiveness of RIA?|Insufficient institutional capacity and political will|Excessive public consultation|Too much reliable data|The absence of any legislative framework|The fourth paragraph states that effectiveness depends on institutional capacity and political will.
+What do some observers advocate?|Embedding RIA in the earliest stages of policy development|Abolishing RIA altogether|Conducting RIA only after legislation is passed|Restricting RIA to the private sector|The passage says some observers advocate embedding RIA requirements in the earliest stages.
+What does the passage describe as the most significant lesson?|RIA should not be treated as a mere compliance exercise|RIA should be abolished|RIA should be limited to economic regulation|RIA should be conducted only by external consultants|The final paragraph states that RIA should not be regarded as a mere compliance exercise.
+In the passage, "articulate" most nearly means:|Express clearly|Separate into parts|Hesitate|Exaggerate|"Articulate the objectives" means express them clearly.
+The word "compel" in the passage is closest in meaning to:|Force|Allow|Persuade gently|Discourage|"Compel policymakers to consider" means force them to consider.
+What does the author imply about RIA when commissioned only after policy direction is decided?|Its influence on outcomes is severely limited|It becomes more effective|It is legally required|It produces the most reliable data|The passage says their capacity to influence outcomes is severely limited.
+The author's attitude towards RIA can best be described as:|Cautiously supportive|Entirely hostile|Uncritically enthusiastic|Completely indifferent|The author recognises value but notes limitations.
+Which of the following is NOT mentioned as a component of a comprehensive RIA?|A cost-benefit analysis of judicial appointments|Identification of the problem|Comparison of alternative options|Arrangements for monitoring and evaluation|The passage lists problem identification, objectives, options comparison, cost-benefit and monitoring; judicial appointments are not mentioned.
+In the passage, "rigorously" most nearly means:|Thoroughly and strictly|Quickly|Reluctantly|Partially|Rigorously means with thoroughness and strictness.
+Neither the minister nor the permanent secretary ____ willing to comment on the assessment.|was|were|have|being|With neither...nor, the verb agrees with the nearer subject (permanent secretary, singular).
+The committee recommended that the assessment ____ before any legislative amendment.|be completed|is completed|completes|completing|The mandative subjunctive uses the base form.
+Had the assessment been conducted earlier, the unintended consequences ____ avoided.|could have been|will be|can be|are|Third conditional referring to a hypothetical past.
+Only after the consultation period ____ the full impact of the proposal.|did the department appreciate|the department appreciated|the department appreciating|has appreciate the department|Fronted restrictive expression requires inversion.
+The report was criticised ____ its failure to consider regional disparities.|for|of|with|at|Criticised for is the correct collocation.
+Which sentence contains an error?|Each of the departments have submitted a response.|Each of the departments has submitted a response.|The department has submitted a response.|Every department has submitted a response.|"Each" requires a singular verb.
+Choose the correct sentence.|The information provided by the agency is consistent with earlier findings.|The information provided by the agency are consistent with earlier findings.|The informations provided by the agency is consistent with earlier findings.|The information provided by the agency have been consistent with earlier findings.|"Information" is uncountable singular.
+Identify the incorrect word: "The proposal will positively effect the operation of the scheme."|effect|positively|proposal|operation|"Affect" is the verb meaning influence; "effect" as a verb means bring about.
+Which of the following is the most concise?|The department will review the policy.|The department will undertake a review of the policy in question.|The department will engage in an activity of policy review.|The department will proceed to carry out the reviewing of the policy.|The direct verb "review" is more concise.
+The assessment revealed shortcomings. ____, the department decided to revise the proposal.|Accordingly|Similarly|For instance|In contrast|"Accordingly" introduces a consequence.
+Which sentence best introduces a paragraph on stakeholder consultation?|Effective policy development requires genuine consultation with affected parties.|The building was repainted last year.|The meeting concluded at noon.|Several staff members attended.|The first introduces the topic of consultation.
+Which of the following is most appropriate for a formal report?|The findings suggest that further evaluation is warranted.|The whole thing was pretty messy.|Everybody knew it was a mess.|It was super complicated.|Formal reports require measured, evidence-based language.
+"Not only ____ the cost, but the scheme also improved service quality."|did the proposal reduce|the proposal reduced|the proposal reducing|has the proposal reduce|"Not only" at the beginning requires inversion.
+Which sentence avoids ambiguity?|The officer explained the procedure to the applicant when the latter arrived.|He explained it to him when he arrived.|The officer explained to him when he arrived.|It was explained to him when he arrived.|Naming the parties removes ambiguity.
+Which conclusion is best supported by the passage?|RIA can strengthen policy quality if institutional conditions are favourable.|RIA should be abolished because it is too costly.|RIA guarantees that no policy will fail.|RIA is only relevant in developing economies.|The passage supports a qualified positive conclusion.
 """)
+
 
 
 # ============================================================
@@ -419,58 +432,61 @@ Which sentence uses parallel structure correctly?|The team collected evidence, i
 # ============================================================
 
 A_ZH_PASSAGE = """
-隨着公共服務逐步數碼化，市民辦理申請及查詢所需的時間
-有所縮短。然而，效率的提升並不代表所有市民都能同樣受惠。
+近年，特區政府積極推動公共服務數碼化，並以「智慧城市」作為長遠發展方向。
+支持者認為，電子政務可縮短行政程序、降低運作成本，並讓市民突破時間及地域
+限制，隨時辦理各類申請。然而，隨着服務全面電子化，部分未能掌握數碼技術的
+市民，包括長者、低收入家庭及殘疾人士，卻可能因缺乏設備、網絡資源或操作
+知識而逐漸被邊緣化。
 
-部分長者和基層家庭可能因缺乏合適設備、網絡資源或操作知識，
-而未能順利使用電子服務。
+有論者指出，數碼化本身並非目的，而是改善公共服務的手段。若政策設計只着重
+處理效率及成本，忽略不同群體的實際處境，則所謂「便利」可能只惠及部分市民，
+甚至擴大社會數碼鴻溝。因此，政府在推動電子服務的同時，應保留適量的實體櫃位，
+並透過社區中心、圖書館及非政府機構提供技術支援及培訓。
 
-有意見認為，政府應逐步取消實體櫃位，把節省下來的資源
-用於改善電子平台。另一種意見則指出，公共服務的價值
-不只在於成本效益，也在於能否照顧不同群體的實際需要。
+另一方面，數碼政務亦涉及個人資料保障、系統安全及問責等問題。若系統設計欠妥
+或監管不足，市民的個人資料可能被濫用，甚至影響公眾對政府的信任。因此，政府
+應訂立清晰的資料保護指引，加強系統審計，並就重大數碼項目進行公開諮詢及風險
+評估。
 
-事實上，數碼化與保留人手服務並非非此即彼。
-政府可以透過社區支援、簡化操作程序及提供適當的面對面
-協助，讓更多市民享受科技帶來的便利。
-
-衡量改革是否成功，除了考慮處理時間，
-亦應檢視服務的可及性及市民滿意程度。
+總括而言，數碼化改革若要真正惠及全體市民，必須兼顧效率、可及性與問責。政府
+應以人為本，建立多元服務渠道，並定期檢視政策的實際成效，確保科技發展不會犧牲
+社會公平。
 
 第1至8題根據以上文章作答。
 """
 
 
 A_ZH = questions("""
-本文的中心思想是甚麼？|公共服務數碼化應兼顧效率及共融|政府應取消電子服務|所有長者均反對科技|公共服務只應考慮成本|文章強調效率與不同群體需要之間的平衡。
-哪些因素可能妨礙部分市民使用電子服務？|設備及操作知識不足|交通過於方便|辦公時間太長|所有服務免費|文章指出設備及操作知識等問題。
-文中「非此即彼」的意思是甚麼？|只能在兩者之間選擇其一|兩者可以同時存在|完全沒有選擇|先後次序不同|表示只有兩種互相排斥的選擇。
-作者對取消所有實體櫃位持甚麼態度？|有所保留|完全支持|毫不關心|主張立即實施|作者認為電子服務與人手服務可以並存。
-以下哪項並非文章建議的措施？|強制市民購買智能電話|提供社區支援|簡化操作程序|提供面對面協助|文章沒有提出強制購買設備。
-作者建議如何評估改革成效？|同時檢視效率、可及性和滿意程度|只計算節省的人手|只比較網站瀏覽量|只統計辦公室數目|末段列出多項評估因素。
-文中「受惠」的意思是甚麼？|得到好處|承擔責任|進行調查|拒絕接受|受惠即獲得利益。
-哪一標題最適合本文？|數碼改革與公共服務共融|全面取消公共服務|智能電話的製造過程|香港交通發展史|標題應概括全文主旨。
-下列哪一成語正確？|循序漸進|循序漸近|循緒漸進|循序建進|循序漸進指按照次序逐步前進。
-選出正確成語。|再接再厲|再接再勵|再接再利|再接再力|正確寫法為再接再厲。
-下列哪一詞語沒有錯字？|迫不及待|迫不急待|迫不及代|迫不急代|迫不及待表示急切得不能等待。
-哪個詞語形容做事十分謹慎？|一絲不苟|不以為然|人云亦云|草率了事|一絲不苟表示做事認真。
-「未雨綢繆」的意思是甚麼？|事先做好準備|事後才補救|不理會困難|依賴他人|比喻預先作好準備。
-「集思廣益」適用於甚麼情境？|收集各方意見改善方案|拒絕他人建議|單獨完成例行工作|避免討論|表示集中眾人的智慧。
-「罔顧」的近義詞是甚麼？|漠視|遵守|重視|體諒|罔顧指不顧及。
-「釐清」的意思是甚麼？|弄清楚|故意隱瞞|延遲處理|重新分配|釐清即弄清楚。
-下列哪一句沒有語病？|部門將於下月推出新措施。|透過新措施，使效率得到提升。|他的意見十分非常重要。|我們必須防止錯誤不再發生。|正確句子主謂完整，沒有重複或否定失當。
-下列哪一句用詞最恰當？|部門採取措施改善服務。|部門服用措施改善服務。|部門飲用措施改善服務。|部門佩戴措施改善服務。|採取措施是正確搭配。
-下列哪一句最精簡？|會議已結束。|會議已經完結結束。|會議目前現時已經結束。|會議已經作出了結束的行為。|正確句子意思完整而簡潔。
-「由於交通擠塞，____。」應填入甚麼？|他未能準時抵達會場|但是他準時抵達所以|因此因為他抵達|不但他準時抵達而且|由於引出原因，下句應交代結果。
-哪一句關聯詞使用正確？|即使遇到困難，我們也不應放棄。|即使遇到困難，所以我們不放棄。|因為遇到困難，但是我們不放棄。|雖然遇到困難，因此我們不放棄。|即使與也構成假設讓步關係。
-哪一句最適合正式公函？|請於指定日期前提交所需文件。|你快啲交齊啲文件。|記住唔好咁遲交嘢。|麻煩你搞掂晒啲嘢啦。|公函應使用正式的書面語。
+本文的中心思想是甚麼？|公共服務數碼化應兼顧效率、可及性與問責|政府應全面取消實體櫃位|所有長者均反對電子服務|數碼化必然擴大社會鴻溝|文章強調效率與公平並重。
+根據文章，電子政務的主要好處不包括：|完全消除社會數碼鴻溝|縮短行政程序|降低運作成本|讓市民突破時間及地域限制|數碼鴻溝並未因電子化而消除，反而可能擴大。
+哪些市民可能因數碼化而被邊緣化？|長者、低收入家庭及殘疾人士|高收入專業人士|年輕學生|政府官員|文章第二段明確指出。
+文中「數碼鴻溝」的意思最接近：|不同群體在資訊科技使用上的差距|網絡連線速度|電腦屏幕的尺寸|電子錢包的金額|數碼鴻溝指使用資訊科技能力的差距。
+作者對「全面電子化」持甚麼態度？|有所保留，主張保留適量實體櫃位|完全支持，主張立即推行|毫不關心|反對任何科技應用|作者主張保留實體櫃位並提供支援。
+文中「以人為本」的意思是甚麼？|以市民的實際需要為政策出發點|以科技發展為唯一目標|以成本效益為最高原則|以行政效率為優先考慮|以人為本指以人的需要為核心。
+哪項並非文章建議的措施？|強制所有市民使用電子服務|提供技術支援及培訓|保留適量實體櫃位|就重大數碼項目公開諮詢|文章沒有建議強制使用。
+下列哪一標題最適合本文？|數碼政務的效率與公平之辨|如何全面取消公共服務|香港資訊科技產業發展史|電子錢包的應用|標題應概括全文主旨。
+下列哪一成語書寫正確？|循序漸進|循序漸近|循緒漸進|循序建進|循序漸進指按部就班。
+選出沒有錯字的詞語。|與時俱進|與時並進|與時具進|與時俱盡|正確為與時俱進。
+「因地制宜」的意思是甚麼？|按不同地區的實際情況制定合適措施|所有地區劃一處理|忽略地區差異|只考慮經濟因素|強調按實際環境制定措施。
+「一視同仁」的意思是甚麼？|對所有人採用相同標準|只照顧特定群體|對不同意見置之不理|按關係親疏區別對待|一視同仁指平等對待。
+下列哪一句沒有語病？|政府應定期檢視政策的實際成效。|透過推行新措施，使服務質素有所提升。|他的意見十分重要及非常關鍵。|我們必須防止問題不再惡化。|正確句子結構完整，沒有重複或否定失當。
+「由於資源有限，____。」應填入甚麼？|政府必須審慎分配資源|但是資源十分充足|因此因為資源有限|不但資源有限而且|由於引出原因，下句應交代結果。
+哪一句關聯詞使用正確？|即使面對困難，我們也不應放棄。|即使面對困難，所以我們不放棄。|因為面對困難，但是我們不放棄。|雖然面對困難，因此我們不放棄。|即使與也構成假設讓步關係。
+下列哪一句最適合正式公函？|請於指定日期前提交所需文件。|你快啲交齊啲文件。|記住唔好咁遲交嘢。|麻煩你搞掂晒啲嘢啦。|公函應使用正式書面語。
 「當局將____有關措施的成效。」|檢討|刊登於|乘搭|佩服|檢討成效為恰當搭配。
 「這項政策仍有改善____。」|空間|天空|空氣|空置|改善空間為常用搭配。
-「他對工作的態度十分____，從不敷衍。」|認真|冷淡|草率|輕率|後半句指出他從不敷衍。
 哪一句正確使用遞進關係？|他不但工作勤奮，而且樂於助人。|他不但工作勤奮，所以樂於助人。|他不但工作勤奮，但是樂於助人。|他不但工作勤奮，否則樂於助人。|不但與而且表示遞進。
 排列合理次序：甲提出建議；乙發現問題；丙執行方案；丁分析原因。|乙丁甲丙|甲乙丙丁|丙丁甲乙|丁丙乙甲|先發現問題，再分析、建議及執行。
 哪一句最適合作為諮詢報告結語？|本署將整理各方意見，並檢討有關方案。|大家講完就算。|所有意見必然正確。|本署不需要任何意見。|正式結語應交代後續工作。
-「因地制宜」的意思是甚麼？|按實際環境制定合適措施|所有地區採用相同方法|不考慮實際需要|拒絕任何調整|強調配合實際環境。
-哪一句表達最客觀？|調查顯示，六成受訪者支持方案。|所有人一定支持方案。|反對者必然不了解政策。|這是世上最好的方案。|客觀陳述應以可核實資料為基礎。
+「審慎」的反義詞是甚麼？|魯莽|謹慎|慎重|小心|魯莽表示行事欠缺考慮。
+「匱乏」的意思是甚麼？|缺少|充足|平均|改善|匱乏表示不足。
+下列哪一句結構完整而沒有語病？|我們必須提高服務質素。|我們必須增加服務質素的提高。|我們對服務質素進行提高的增加。|透過改革，使服務質素有所提高。|正確句子主謂賓完整。
+「有關部門正____問題的成因。」|研究|乘搭|佩戴|刊印出席|研究問題成因是正確搭配。
+「為確保計劃順利推行，各方應加強____。」|協調|阻礙|分裂|拖延|協調有助不同持份者合作。
+哪一句正確使用條件關係？|只要做好準備，就能減少失誤。|只要做好準備，但是減少失誤。|雖然做好準備，所以減少失誤。|因為做好準備，然而減少失誤。|只要與就構成條件關係。
+哪一句沒有重複累贅？|部門將公布調查結果。|部門將公布公布調查結果。|部門將於未來稍後以後公布結果。|部門將再次重新再公布結果。|正確句子沒有重複的詞語。
+選擇正確的動賓配搭。|履行承諾|穿着承諾|乘搭承諾|飲用承諾|履行承諾是正確搭配。
+哪一句最能保持語氣客觀？|部分受訪者認為服務仍有改善空間。|沒有任何人會反對這項政策。|所有批評必然毫無道理。|這項服務絕對沒有缺點。|部分受訪者清楚限定意見來源和範圍。
 """)
 
 
@@ -543,107 +559,136 @@ Clara is older than David.|Cannot determine|True|False|Both true and false|No ag
 # ============================================================
 
 B_EN_PASSAGE = """
-A public library experimented with extending its opening
-hours until midnight at three selected branches.
+The concept of "age-friendly cities" has gained considerable traction among
+urban planners and public health specialists. An age-friendly city is one in
+which policies, services and structures are designed to enable older
+residents to live safely, enjoy good health and participate fully in
+community life. The framework typically addresses eight domains: outdoor
+spaces and buildings, transportation, housing, social participation, respect
+and social inclusion, civic participation and employment, communication and
+information, and community and health services.
 
-The pilot programme was intended to provide students and
-shift workers with greater access to quiet study spaces.
+Advocates argue that age-friendly design benefits not only older people but
+society as a whole. Accessible pavements, well-lit streets and reliable
+public transport, for example, improve mobility for wheelchair users, parents
+with prams and people carrying heavy shopping. Similarly, opportunities for
+social participation can reduce isolation and improve mental well-being
+across age groups.
 
-Although attendance during the additional hours exceeded
-initial expectations, the cost of providing security,
-electricity and cleaning services increased considerably.
-Furthermore, attendance varied substantially among branches.
+Sceptics, however, warn that the concept risks becoming a branding exercise.
+A city may declare itself "age-friendly" after implementing a handful of
+visible projects — a bench here, a handrail there — without addressing deeper
+structural barriers such as inadequate public transport in peripheral
+districts, unaffordable housing or limited access to primary healthcare.
+Without sustained investment and meaningful involvement of older residents in
+decision-making, such initiatives may produce symbolic rather than
+substantive change.
 
-One branch located near a university attracted many students,
-whereas another branch in a residential neighbourhood
-recorded relatively few late-night visitors.
+A further concern relates to measurement. Because the framework encompasses
+multiple domains, progress is difficult to quantify. Some cities have
+developed indicators covering accessibility, service utilisation and
+subjective well-being, but data are often incomplete or inconsistent across
+districts. Without robust monitoring, it is difficult to determine whether
+age-friendly initiatives are delivering genuine improvements or merely
+generating favourable publicity.
 
-Management concluded that a uniform extension of opening
-hours across all branches would be difficult to justify.
+Critics also note that the language of "age-friendliness" can obscure
+inequality. Older people are not a homogeneous group; their needs vary
+considerably according to income, health status, housing tenure and caring
+responsibilities. Policies designed around the assumed preferences of the
+middle-class retiree may fail to reach those living in poverty or in
+inadequate housing. A genuinely age-friendly city must therefore be attentive
+to diversity within the older population and must embed equity considerations
+into its planning processes.
 
-Instead, it recommended adjusting operating hours according
-to local demand and reviewing attendance figures every six
-months.
-
-The pilot illustrates the value of gathering evidence before
-committing resources to a permanent policy.
-
-Questions 1–8 refer to this passage.
+In short, the age-friendly cities framework offers a useful vocabulary for
+thinking about urban design and social inclusion. Its value, however, depends
+on whether it is translated into sustained investment, genuine participation
+and rigorous evaluation — rather than being reduced to a slogan on a municipal
+website.
 """
 
 
 B_EN = questions("""
-What was the purpose of the library pilot programme?|To increase access to study facilities|To replace books with electronic devices|To reduce university admissions|To close residential branches|The programme aimed to increase access to study spaces.
-Which group was specifically mentioned as a beneficiary?|Shift workers|Tourists|Restaurant owners|Professional athletes|Shift workers and students are mentioned.
-What happened to operating costs?|They increased considerably|They disappeared|They remained unchanged|They fell by half|Additional services increased costs.
-What does substantially most nearly mean?|Considerably|Rarely|Temporarily|Secretly|Substantially means to a significant degree.
-Which branch attracted many students?|The branch near a university|The residential branch|Every branch equally|A branch overseas|The passage identifies the university location.
-Why was a uniform extension difficult to justify?|Demand differed across branches|No visitors attended any branch|All staff opposed the scheme|The trial collected no information|Demand varied between locations.
-How frequently should attendance be reviewed?|Every six months|Every day|Every three years|Every ten years|The recommendation specifies six months.
-Which principle is best illustrated?|Evidence-based allocation of resources|Immediate permanent expansion|Elimination of public libraries|Identical treatment regardless of demand|Decisions should reflect actual demand and cost.
-By the time the report was published, the team ____ its investigation.|had completed|will complete|completes|has completing|The earlier past event requires the past perfect.
-The new guidelines apply ____ all applicants.|to|for|on|with|Apply to is the correct expression.
-The director recommended that every employee ____ the briefing.|attend|attends to attending|attended yesterday|attending|The formal mandative subjunctive uses the base form.
-Not only ____ the cost, but it also improved accessibility.|did the scheme reduce|the scheme reduced|the scheme reducing|has the scheme reduce|Initial not only requires inversion.
-The more carefully a plan is prepared, ____ problems are likely to arise.|the fewer|the fewest|the less of|fewest the|Problems is countable and requires fewer.
-There is little evidence ____ the claim.|to support|supporting for|supports to|to supporting|The infinitive expresses the relationship with the claim.
-The officer was praised ____ handling the complaint professionally.|for|to|about to|from|Praise someone for doing something.
-The application will be processed ____ all necessary documents are received.|once|despite|because of|during|Once introduces a time clause.
-If I ____ responsible for the project, I would request further evidence.|were|am|will be|have been|The hypothetical conditional uses were.
-The findings are consistent ____ the earlier survey.|with|to|for|at|Consistent with is the correct collocation.
-Correct this sentence: One of the proposals were accepted.|One of the proposals was accepted.|One of the proposals have accepted.|One of the proposals being accepted yesterday.|One of the proposals are accepted yesterday.|One is the singular subject.
-Choose the correct sentence about explaining procedures.|The officer explained the procedure to me.|The officer explained me the procedure.|The officer explained to me about the procedure to me.|The officer explain me procedure yesterday.|Explain takes the thing explained followed by to.
-Choose the most concise traditional formal wording.|The department comprises five units.|The department comprises of five units.|The department is comprise five units.|The department comprising of five units.|Comprise takes a direct object.
-Choose the correct sentence about employees.|The staff members are attending a seminar.|The staffs is attending a seminar.|The staffs members attends a seminar.|The staff member are attending a seminar.|Staff members is a plural subject.
-Choose the correct sentence about preference.|The proposal is preferable to the alternative.|The proposal is preferable than the alternative.|The proposal preferable from the alternative.|The proposal is prefer to alternative.|Preferable is followed by to.
-Correct this sentence: The committee reached to a decision.|The committee reached a decision.|The committee reached at a decision.|The committee reached for a decision about to.|The committee was reach a decision.|Reach takes a direct object.
-Choose the most concise wording for a deadline.|Please submit the form by Friday.|We would like to make a request for the submission of the form by Friday.|Please undertake the activity of form submission by Friday.|It is requested that submission-related activity be effected by Friday.|The first option is direct and precise.
-Costs increased. ____ the additional service attracted more visitors.|Nevertheless,|For example,|In other words,|Likewise,|Nevertheless introduces a contrasting positive result.
-Which sentence introduces a paragraph on resource allocation?|Public resources should reflect community needs.|Several books have blue covers.|The entrance faces south.|There are seven days in a week.|The correct sentence establishes the topic.
-Which sentence is appropriate in a formal report?|The results indicate a need for further evaluation.|The whole thing was pretty amazing.|Everybody obviously loved it.|It was super cool.|Formal writing should be measured and evidence-based.
-Choose the best revision of: Due to the fact that costs increased, the scheme was reviewed.|Because costs increased, the scheme was reviewed.|Costs because increased the scheme reviewed.|Increased costs, reviewing it.|The fact of due costs, therefore reviewing.|Because removes unnecessary wording.
-Which recommendation is best supported by the passage?|Extend hours where sustained demand justifies additional costs.|Keep every branch open permanently without review.|Close all branches immediately.|Ignore attendance figures in future planning.|The recommendation balances local demand and expenditure.
+What is the main purpose of the passage?|To examine both the promise and limitations of the age-friendly cities framework|To argue that older people should move to rural areas|To describe the history of urban planning|To promote a particular brand of city|The passage considers the framework's strengths and weaknesses.
+According to the passage, an age-friendly city is one in which:|Policies and structures enable older residents to live safely and participate fully|All residents are over 65|Cars are banned from city centres|Only young people can access services|The first paragraph defines the concept.
+How many domains does the framework typically address?|Eight|Three|Twelve|Five|The passage lists eight domains.
+Which of the following is NOT mentioned as a domain?|Regulation of financial markets|Transportation|Housing|Social participation|Financial market regulation is not among the eight domains.
+According to advocates, who benefits from age-friendly design?|Society as a whole, not only older people|Only older people|Only property developers|Only tourists|The passage says advocates argue it benefits society as a whole.
+What example does the passage give of a design that benefits multiple groups?|Accessible pavements|Reserved parking for luxury cars|Private helipads|Exclusive membership clubs|Accessible pavements are given as an example.
+What do sceptics warn about?|The concept risks becoming a branding exercise|The concept is too expensive to discuss|The concept has no advocates|The concept is legally prohibited|The third paragraph states this warning.
+According to the passage, which of the following is a "deeper structural barrier"?|Inadequate public transport in peripheral districts|The colour of benches|The absence of municipal websites|The size of street signs|The passage lists inadequate transport, unaffordable housing and limited primary healthcare access.
+What is needed to avoid "symbolic rather than substantive change"?|Sustained investment and meaningful involvement of older residents|Occasional publicity events|A single flagship project|Reliance on private developers alone|The passage says sustained investment and meaningful involvement are needed.
+Why is progress difficult to quantify?|Because the framework encompasses multiple domains and data are often incomplete|Because no indicators exist anywhere|Because older people refuse to participate|Because the framework is too new|The fourth paragraph explains this.
+"Substantive" in the passage most nearly means:|Genuine and meaningful|Superficial|Temporary|Ceremonial|Substantive contrasts with symbolic, meaning real and meaningful.
+"Homogeneous" most nearly means:|Uniform in character|Diverse|Elderly|Wealthy|Homogeneous means uniform or of the same kind.
+What concern does the passage raise about the "language of age-friendliness"?|It can obscure inequality within the older population|It is too technical for officials|It is legally ambiguous|It is inaccessible to younger people|The fifth paragraph raises this concern.
+According to the passage, older people's needs vary according to all of the following EXCEPT:|Their preferred television channels|Income|Health status|Housing tenure|Television preferences are not mentioned.
+What does the author suggest at the end of the passage?|The framework's value depends on sustained investment, participation and evaluation|The framework should be abandoned|The framework has already succeeded everywhere|The framework is only relevant to small towns|The final paragraph states this.
+The word "traction" in the first sentence most nearly means:|Popularity or acceptance|Physical grip|Resistance|Confusion|"Gained considerable traction" means gained popularity.
+Which sentence contains an error?|The number of older residents in the district have increased significantly.|The number of older residents in the district has increased significantly.|A number of older residents have complained about the changes.|The majority of participants were satisfied with the consultation.|"The number of" takes a singular verb.
+Choose the correct sentence.|The data suggest that further investment is required.|The data suggests that further investment are required.|The datas suggest that further investment is required.|The data suggest that further investment are required.|"Data" as plural takes "suggest"; "investment" is singular.
+Which of the following is the most concise?|The council will evaluate the scheme.|The council will undertake an evaluation of the scheme in question.|The council will engage in an activity of scheme evaluation.|The council will proceed to carry out the evaluating of the scheme.|The direct verb is most concise.
+Which sentence best introduces a paragraph on monitoring?|Reliable monitoring is essential for determining whether initiatives deliver genuine improvements.|The city has many parks.|Several councillors attended the meeting.|The building was renovated last year.|The first introduces the topic of monitoring.
+Which sentence is most appropriate for a formal report?|The findings indicate that further evaluation is warranted.|The whole thing was pretty impressive.|Everybody thought it was great.|It was super well received.|Formal reports require measured language.
+"Not only ____ the scheme improve accessibility, but it also enhanced social participation."|did|does|has|was|"Not only" at the beginning requires inversion.
+Which preposition is correct? "The initiative is consistent ____ the framework's objectives."|with|to|for|at|Consistent with is the correct collocation.
+Correct the sentence: "One of the proposals were rejected by the committee."|One of the proposals was rejected by the committee.|One of the proposals have been rejected by the committee.|One of the proposals being rejected by the committee.|One of the proposals are rejected by the committee.|"One" is the singular subject.
+Which sentence uses parallel structure correctly?|The team reviewed the evidence, consulted residents and prepared a report.|The team reviewed the evidence, consulting residents and prepares a report.|The team reviewing the evidence, consulted residents and preparing a report.|The team reviewed the evidence, to consult residents and prepares reports.|All actions use parallel past-tense verbs.
+Which transition best completes the sentence? "The scheme improved accessibility. ____, it did little to address housing affordability."|However|Similarly|For example|In other words|However introduces a contrasting point.
+Which of the following is closest in meaning to "obscure" as used in the passage?|Conceal|Clarify|Highlight|Celebrate|"Obscure inequality" means conceal it.
+Which sentence avoids ambiguity?|The officer explained the procedure to the applicant when the latter arrived.|He explained it to him when he arrived.|The officer explained to him when he arrived.|It was explained to him when he arrived.|Naming the parties removes ambiguity.
+Which recommendation is best supported by the passage?|Embed equity considerations and rigorous evaluation into age-friendly initiatives.|Declare the city age-friendly without further investment.|Abandon the framework entirely.|Restrict the framework to private developments.|The passage supports equity and rigorous evaluation.
+The author's overall attitude towards the framework can best be described as:|Cautiously supportive but critical of superficial implementation|Entirely hostile|Uncritically enthusiastic|Completely indifferent|The author sees value but warns against superficiality.
 """)
-
 
 # ============================================================
 # B2 — 中文運用
 # ============================================================
 
 B_ZH_PASSAGE = """
-隨着人口高齡化，社區照顧服務的重要性日益增加。
-不少家庭照顧者需要兼顧工作、家庭及長者的日常起居，
-長期承受時間和精神上的壓力。
+隨着香港人口持續高齡化，社會對安老服務的需求不斷上升。現時，大部分長者
+仍居於社區，只有部分因健康或家庭因素而入住安老院舍。然而，社區照顧服務
+的供應、人手及質素，長期未能完全配合實際需要。不少家庭照顧者須同時兼顧
+工作、照顧長者及照顧子女，承受沉重的時間及精神壓力。
 
-有人認為，只要增加院舍宿位，便能解決大部分安老問題。
-然而，部分長者希望留在熟悉的社區生活，
-而照顧者亦需要適當的休息、專業指導及緊急支援。
+有觀點認為，政府應大幅增加安老院舍宿位，以紓緩家庭照顧者的負擔。支持者
+指出，院舍能提供二十四小時專業照顧，對體弱長者較為合適。然而，反對者則
+認為，院舍服務涉及土地、人手及經常性開支，供應難以在短期內大幅增加；而且
+部分長者希望在熟悉的社區安老，院舍未必符合其意願。
 
-因此，安老政策不宜只着眼於單一服務。
-除了增加合適的住宿照顧安排，亦可發展日間照顧、
-暫託服務及社區支援，讓家庭能按實際情況選擇。
+另一種意見主張大力發展社區照顧，包括日間護理中心、長者鄰舍中心、家居照顧
+服務及暫託服務。這類服務可讓長者在社區內獲得支援，同時減輕家庭照顧者的
+壓力。不過，社區照顧服務同樣面對人手不足、服務地區差異及輪候時間過長等
+問題，若缺乏規劃及資源配合，成效亦會受到限制。
 
-政府在增加服務供應的同時，亦應關注人手培訓、
-服務質素及資源分配。若缺乏持續評估，
-再完善的政策設計也未必能夠轉化為市民真正感受到的改善。
+事實上，院舍照顧與社區照顧並非互相排斥。政府應按長者的健康狀況、家庭支援
+及個人意願，提供分層的照顧安排，並加強照顧者支援，包括培訓、心理輔導、
+經濟援助及緊急支援服務。此外，政府亦應定期檢視服務需求、人手供應及資源
+分配，確保政策能回應社會變遷。
+
+安老政策的最終目標，不應只是增加服務數量，而是提升長者的生活質素，並維護
+其尊嚴及自主。政府、家庭、社區及私營機構應共同承擔責任，建立可持續的安老
+服務體系。
 
 第1至8題根據以上文章作答。
 """
 
 
 B_ZH = questions("""
-本文主要討論甚麼？|安老服務應採取多元化及持續評估的策略|所有長者必須入住院舍|取消家庭照顧安排|長者不應使用社區服務|文章主張多種服務配合不同需要。
-家庭照顧者面對甚麼困難？|需要兼顧工作與照顧責任|完全沒有家庭責任|所有服務均免費|工作時間必定縮短|多重責任造成壓力。
-為甚麼單靠增加院舍宿位未必足夠？|部分長者希望留在熟悉的社區|所有院舍都沒有需求|所有長者均拒絕支援|政府不能提供任何服務|不同長者有不同需要。
-哪項是文章建議的服務？|暫託服務|取消日間照顧|減少所有培訓|禁止家庭照顧|文章明確提出暫託服務。
-「着眼於」在文中的意思是甚麼？|把注意力集中在|用眼睛觀看遠方|故意忽略|停止考慮|表示重視或集中考慮。
-作者認為政策推行後應做甚麼？|持續評估實際成效|立即停止所有調查|只比較宣傳數目|完全依賴個別意見|最後一段強調持續評估。
-哪項最符合作者的立場？|應尊重不同家庭的實際選擇|所有家庭需要完全相同|政策只需要增加開支|人手培訓並不重要|作者支持按實際情況選擇服務。
-哪項最適合作為文章標題？|從多元服務回應高齡社會的需要|如何完全取代家庭照顧|取消社區服務的原因|商業發展的歷史|標題應概括文章重點。
+本文主要討論甚麼？|安老服務應採取院舍與社區照顧並行的分層策略|所有長者必須入住院舍|取消家庭照顧安排|長者不應使用社區服務|文章主張多元服務配合不同需要。
+根據文章，大部分長者現時居於何處？|社區|安老院舍|醫院|海外|文章指出大部分長者仍居於社區。
+家庭照顧者面對甚麼困難？|須同時兼顧工作、照顧長者及子女|完全沒有家庭責任|所有服務均免費|工作時間必定縮短|多重責任造成壓力。
+支持增加院舍宿位的理由不包括：|院舍服務可即時大量增加供應|院舍提供二十四小時專業照顧|院舍對體弱長者較為合適|院舍可紓緩家庭照顧者負擔|文章指出院舍供應難以在短期內大幅增加。
+反對大幅增加院舍宿位的原因包括：|涉及土地、人手及經常性開支|長者人數太少|院舍完全沒有需求|政府不能提供任何服務|文章列出土地、人手及開支等限制。
+哪項是文章建議的社區照顧服務？|暫託服務|取消日間護理中心|減少所有培訓|禁止家庭照顧|文章明確提出暫託服務。
+社區照顧服務面對甚麼問題？|人手不足、地區差異及輪候時間過長|完全沒有需求|所有服務均免費|政府不再資助|文章指出社區照顧同樣面對人手等問題。
+作者認為安老政策的最終目標是甚麼？|提升長者生活質素並維護其尊嚴及自主|只增加服務數量|只減少政府開支|只增加院舍宿位|文章末段指出最終目標。
+「分層的照顧安排」在文中的意思是甚麼？|按不同需要提供不同層次的服務|把所有長者安排在同一層|只提供單一服務|只照顧院舍長者|分層指按需要區分層次。
 下列哪一成語書寫正確？|按部就班|按步就班|按部就斑|按步就斑|正確寫法是按部就班。
 選出沒有錯字的詞語。|一籌莫展|一愁莫展|一籌莫輾|一酬莫展|一籌莫展指想不出辦法。
-選出表示分辨對錯的正確詞語。|明辨是非|明辯是非|明辨事非|明辯事非|辨指分辨。
-選出正確書寫的詞語。|義不容辭|義不容詞|意不容辭|意不容詞|義不容辭表示道義上不能推辭。
+「明辨是非」的「辨」意思是甚麼？|分辨|辯論|改變|遺忘|辨指分辨。
+「義不容辭」的意思是甚麼？|道義上不能推辭|故意推辭|按條件接受|完全拒絕|義不容辭表示道義上不能推辭。
 「捨本逐末」是指甚麼？|放棄根本而追求次要事物|集中處理最重要的事情|按計劃逐步完成工作|充分利用所有資源|本是根本，末是次要。
 「迎刃而解」的意思是甚麼？|問題很容易得到解決|事情愈來愈困難|拒絕解決問題|完全沒有準備|比喻問題順利得到解決。
 「審慎」的反義詞是甚麼？|魯莽|謹慎|慎重|小心|魯莽表示行事欠缺考慮。
@@ -661,7 +706,6 @@ B_ZH = questions("""
 排列工作次序：甲評估成效；乙制訂計劃；丙落實措施；丁確立目標。|丁乙丙甲|甲乙丁丙|丙甲乙丁|乙甲丙丁|先確立目標，再制訂、執行和評估。
 「防患於未然」的意思是甚麼？|在問題出現前採取預防措施|待問題惡化才處理|拒絕承認問題存在|完全忽略潛在風險|成語強調事前預防。
 哪一句最能保持語氣客觀？|部分受訪者認為服務仍有改善空間。|沒有任何人會反對這項政策。|所有批評必然毫無道理。|這項服務絕對沒有缺點。|部分受訪者清楚限定意見來源和範圍。
-選出最適合作為改善服務建議書結語的一句。|建議先行試辦，並根據評估結果決定是否擴展。|不用研究便全面推行。|只要提出建議便一定成功。|以後所有問題都會自然消失。|先試辦再評估可兼顧可行性和資源運用。
 """)
 
 
@@ -736,74 +780,104 @@ B中心兩季合共多少服務人次？|720|700|680|740|320加400等於720。
 
 A_CHINESE_ESSAY = {
 
-    "title": "人口高齡化與家庭照顧者支援",
+    "title": "人口高齡化與照顧者支援：院舍與社區照顧的取捨",
+
+    "minutes": 75,
 
     "prompt": """
-香港人口高齡化，家庭照顧者需要承擔照顧長者、
-維持家庭生活及工作的多重責任。
+香港人口高齡化趨勢持續。根據政府統計處的推算，65歲及以上人口的比例將在
+未來二十年顯著上升，而工作年齡人口的比例則相應下降。人口結構的轉變，
+不僅影響勞動力供應、醫療開支及公共財政的可持續性，亦對家庭照顧安排帶來
+深遠影響。
 
-有人認為政府應集中資源增加安老院舍宿位；
-亦有人認為政府應優先發展社區照顧服務，
-讓長者能夠在熟悉的環境中生活。
+現時，大部分長者居於社區，由家庭成員提供不同程度的照顧。不少家庭照顧者
+須同時兼顧全職工作、照顧長者及照顧子女，承受沉重的時間、精神及經濟壓力。
+部分照顧者更因照顧責任而被迫減少工作時數、轉任兼職，甚至退出勞動市場，
+進一步加劇人力資源的緊張。
 
-請分析人口高齡化對家庭及公共服務造成的挑戰，
-比較上述兩種政策方向的優點和限制，
-並提出具體、可行及具成本效益的改善建議。
+在政策層面，社會對安老服務的發展方向存在不同觀點。有意見認為，政府應
+集中資源大幅增加安老院舍宿位，以提供二十四小時專業照顧，並紓緩家庭照顧者
+的負擔。支持者指出，院舍服務對體弱、認知障礙或缺乏家庭支援的長者較為
+合適。然而，反對者則指出，院舍服務涉及土地、人手及經常性開支，供應難以
+在短期內大幅增加；而且部分長者希望在熟悉的社區安老，院舍未必符合其意願。
 
-請以香港的實際情況作答。
+另一種意見主張大力發展社區照顧服務，包括日間護理中心、長者鄰舍中心、
+家居照顧服務、暫託服務及照顧者支援。支持者認為，社區照顧可讓長者在熟悉
+的環境中獲得支援，同時減輕家庭照顧者的壓力，並有助維持長者的社交網絡
+及自主能力。不過，社區照顧服務同樣面對人手不足、服務地區差異、輪候時間
+過長及質素參差等問題，若缺乏規劃及資源配合，成效亦會受到限制。
 
-建議字數：800至1,000字。
-考試時間：60分鐘。
+此外，照顧者支援政策亦備受關注。現時，照顧者面對的困難包括缺乏專業指導、
+缺乏喘息空間、經濟負擔沉重及缺乏緊急支援。部分照顧者因長期壓力而出現
+情緒問題，甚至影響健康。社會上有意見認為，政府應設立照顧者津貼、提供
+培訓及心理輔導、發展暫託服務，並推動家庭友善的僱傭政策。
+
+請分析人口高齡化對香港家庭及公共服務造成的挑戰，比較「增加院舍宿位」與
+「發展社區照顧」兩種政策方向的優點和限制，並就照顧者支援提出具體、可行
+及具成本效益的改善建議。請以香港的實際情況作答。
+
+建議字數：1,000至1,200字。
+考試時間：75分鐘。
 """,
 
     "guide": """
 【建議中心論點】
 
-人口高齡化並非單純的福利問題，
-而是涉及醫療、勞動力、家庭及公共財政的長遠挑戰。
-政府應建立以社區照顧為基礎、院舍服務為支援的多元制度。
+人口高齡化並非單純的福利問題，而是涉及醫療、勞動力、家庭結構及公共財政
+的長遠挑戰。政府應建立以社區照顧為基礎、院舍服務為支援、照顧者支援為
+核心的多元制度，並以實證為本定期檢討成效。
 
-【第一部分：引言】
+【第一部分：問題背景】
 
-交代人口結構轉變及照顧需要增加的背景，
-指出政府必須兼顧長者生活質素及公共資源的可持續性。
+一、人口結構轉變：65歲及以上人口比例上升，工作年齡人口比例下降。
+二、醫療及長期護理需求增加，公共財政壓力上升。
+三、家庭結構轉變：家庭規模縮小，照顧者人數減少。
+四、照顧者承受時間、精神及經濟壓力，部分人被迫退出勞動市場。
 
-【第二部分：問題分析】
+【第二部分：政策比較】
 
-一、家庭照顧者承受精神及經濟壓力。
-二、醫療及長期護理服務需求增加。
-三、部分照顧者需要退出勞動市場。
-四、獨居長者可能缺乏適當支援。
+增加院舍宿位：
+優點：提供二十四小時專業照顧；對體弱、認知障礙或缺乏家庭支援的長者較
+合適；可紓緩家庭照顧者壓力。
+限制：涉及土地、人手及經常性開支；供應難以在短期內大幅增加；部分長者
+希望在熟悉的社區安老；院舍未必符合其意願。
 
-【第三部分：政策比較】
+發展社區照顧：
+優點：讓長者在熟悉的環境中獲得支援；有助維持社交網絡及自主能力；可
+減輕家庭照顧者壓力；成本相對較低。
+限制：同樣面對人手不足、地區差異、輪候時間過長及質素參差等問題；若
+缺乏規劃及資源配合，成效受限。
 
-院舍服務：
-優點是提供持續及專業照顧。
-限制是涉及土地、人手及經常性開支。
+【第三部分：照顧者支援】
 
-社區照顧：
-優點是有助維持長者自主及社區聯繫。
-限制是需要充足家庭及緊急支援服務。
+一、照顧者津貼及經濟援助。
+二、照顧者培訓及心理輔導。
+三、暫託服務及緊急支援。
+四、家庭友善僱傭政策。
+五、社區網絡及義工支援。
 
 【第四部分：改善建議】
 
-1. 擴大日間照顧及暫託服務。
-2. 建立地區一站式轉介平台。
-3. 為照顧者提供培訓及心理支援。
-4. 推動家庭友善工作安排。
-5. 按實際照顧需要分配資源。
+1. 按長者健康狀況、家庭支援及個人意願，提供分層照顧安排。
+2. 擴大日間護理中心、長者鄰舍中心、家居照顧服務及暫託服務。
+3. 設立地區一站式轉介平台，協調醫療、社福及社區資源。
+4. 為照顧者提供培訓、心理輔導、經濟援助及緊急支援。
+5. 推動家庭友善工作安排，包括彈性上班時間及照顧者假期。
+6. 加強院舍及社區照顧的人手培訓及專業發展。
+7. 按實際照顧需要分配資源，並定期檢視服務需求。
 
 【第五部分：成效評估】
 
-比較服務輪候時間、使用率、照顧者壓力、
-服務滿意程度及每名受惠者的平均成本。
+比較服務輪候時間、使用率、照顧者壓力、服務滿意程度、長者生活質素及
+每名受惠者的平均成本。
 
 【結論】
 
-政府不宜只依賴單一政策工具，
-而應按長者及家庭的不同需要提供分層支援。
+政府不宜只依賴單一政策工具，而應按長者及家庭的不同需要提供分層支援，
+並建立可持續的安老服務體系。
 """,
 }
+
 
 
 # ============================================================
@@ -812,83 +886,108 @@ A_CHINESE_ESSAY = {
 
 A_ENGLISH_ESSAY = {
 
-    "title": "Artificial Intelligence in Public Services",
+    "title": "Artificial Intelligence in Public Services: Opportunities, Risks and Governance",
+
+    "minutes": 75,
 
     "prompt": """
-The increasing use of artificial intelligence in public
-services creates opportunities to improve efficiency,
-reduce administrative workloads and provide more convenient
-services to citizens.
+Governments around the world are increasingly deploying artificial intelligence
+(AI) in the delivery of public services. Applications range from chatbots that
+handle routine enquiries and automated systems that process applications, to
+predictive tools used in resource allocation and risk assessment. In Hong Kong,
+several government departments have introduced AI-enabled services, and the
+Government has signalled its intention to accelerate the adoption of digital
+and smart technologies across the public sector.
 
-However, concerns have been raised about inaccurate
-information, personal data protection, accountability
-and the exclusion of people with limited digital skills.
+Proponents argue that AI can improve administrative efficiency, reduce
+repetitive workload, shorten processing times and provide more convenient
+services to citizens. AI-enabled systems can operate around the clock, handle
+large volumes of data, and support multilingual communication. In some cases,
+AI tools have been used to identify patterns that would be difficult for
+human officers to detect, and to prioritise cases for human review.
 
-Write an essay analysing the opportunities and challenges
-associated with the use of artificial intelligence in
-Hong Kong's public services.
+However, the use of AI in public services raises significant concerns. First,
+AI systems may produce inaccurate or misleading outputs, particularly when
+trained on incomplete or biased data. Second, the collection and processing
+of personal data raise privacy and data protection issues. Third, it may be
+unclear who is accountable when an automated decision causes harm. Fourth,
+citizens with limited digital skills — including some older people, low-income
+households and persons with disabilities — may be unable to access or use
+AI-enabled services. Fifth, excessive reliance on automated recommendations
+may erode professional judgement and public trust.
 
-Recommend practical measures that the Government could
-adopt to improve efficiency while maintaining public
-trust, fairness and accessibility.
+These concerns have prompted calls for stronger governance. Some commentators
+advocate a "human-in-the-loop" approach, in which AI supports rather than
+replaces human decision-making, particularly for decisions affecting
+individuals' rights or entitlements. Others call for transparency about how AI
+systems work, accessible channels for correction and complaint, and
+independent auditing of automated systems. There are also proposals to require
+pilot programmes and impact assessments before large-scale deployment.
 
-Suggested length: 500–700 words.
-Time allowed: 60 minutes.
+Write an essay analysing the opportunities and challenges associated with the
+use of artificial intelligence in Hong Kong's public services. Discuss the
+conditions under which AI can strengthen public administration, examine the
+risks it poses to fairness, accountability and accessibility, and recommend
+practical governance measures that the Government could adopt. Your
+recommendations should be specific, feasible and proportionate.
+
+Suggested length: 700–900 words.
+Time allowed: 75 minutes.
 """,
 
     "guide": """
 SUGGESTED CENTRAL ARGUMENT
 
-The Government should adopt artificial intelligence
-selectively while preserving human accountability and
-equal access to public services.
+The Government should adopt artificial intelligence selectively, under clear
+governance arrangements, while preserving human accountability and equal
+access to public services.
 
 1. INTRODUCTION
 
-Explain the importance of technological development
-in modern public administration.
-
-Establish that administrative efficiency must be balanced
-against transparency and fairness.
+Explain the growing role of AI in public administration. Establish that
+administrative efficiency must be balanced against transparency, fairness and
+accessibility.
 
 2. POTENTIAL BENEFITS
 
 - Faster responses to routine enquiries.
 - Reduced repetitive administrative work.
+- Improved processing times for applications.
 - Better allocation of human resources.
-- Improved multilingual assistance.
+- Multilingual assistance.
 - Greater convenience for service users.
 
 3. POTENTIAL CHALLENGES
 
-- Incorrect or misleading information.
+- Incorrect or misleading outputs.
+- Bias in training data.
 - Personal data protection concerns.
 - Unequal access to digital technology.
 - Excessive dependence on automated recommendations.
-- Unclear responsibility for mistakes.
+- Unclear accountability for automated decisions.
+- Erosion of professional judgement and public trust.
 
 4. PRACTICAL RECOMMENDATIONS
 
-Introduce limited pilot programmes before wider expansion.
-
-Retain human review for decisions affecting individuals.
-
-Provide clear channels for corrections and complaints.
-
-Maintain telephone and counter services.
-
-Provide appropriate staff training.
+- Introduce limited pilot programmes before wider expansion.
+- Retain human review for decisions affecting individuals' rights or entitlements.
+- Publish clear information about how AI systems work.
+- Provide accessible channels for correction and complaint.
+- Maintain telephone and counter services.
+- Provide training for public officers.
+- Conduct independent audits of automated systems.
+- Require impact assessments before large-scale deployment.
 
 5. EVALUATION
 
-Compare processing times, error rates, complaint rates,
-user satisfaction and accessibility before expanding
-the programme.
+Compare processing times, error rates, complaint rates, user satisfaction,
+accessibility and data protection compliance before expanding the programme.
 
 6. CONCLUSION
 
-Artificial intelligence should support professional
-judgement rather than replace public accountability.
+Artificial intelligence should support professional judgement rather than
+replace public accountability. Governance arrangements should be proportionate
+to the risks involved.
 
 USEFUL EXPRESSIONS
 
@@ -898,8 +997,12 @@ USEFUL EXPRESSIONS
 - public accountability
 - proportionate safeguards
 - measurable performance indicators
+- human-in-the-loop
+- algorithmic transparency
+- data protection impact assessment
 """,
 }
+
 
 
 # ============================================================
@@ -908,79 +1011,106 @@ USEFUL EXPRESSIONS
 
 B_CHINESE_ESSAY = {
 
-    "title": "極端天氣與城市應變能力",
+    "title": "極端天氣與城市應變：基建、社區與弱勢群體",
+
+    "minutes": 75,
 
     "prompt": """
-極端高溫、暴雨等天氣事件令香港的城市管理、
-公共交通、戶外工作及社區支援面對不同挑戰。
+近年，極端天氣事件在全球範圍內日益頻繁。香港亦多次經歷破紀錄的高溫、
+暴雨及熱帶氣旋，對城市運作、公共交通、戶外工作、樓宇安全及社區支援
+構成重大挑戰。天文台多次發出酷熱天氣警告及暴雨警告，部分地區出現水浸、
+山泥傾瀉及停電等情況，影響市民的日常生活。
 
-有人認為政府應優先投資大型基建及工程，
-以提升城市抵禦極端天氣的能力；
-亦有人認為應把更多資源投放於社區支援、
-公眾教育及保障弱勢群體的措施。
+極端天氣對不同群體的影響並不均等。戶外工作者（包括建築工人、清潔工人、
+外賣員及保安員）在酷熱天氣下工作，面對中暑及其他健康風險，部分人因工作
+安排而難以避免在高溫時段戶外工作。長者、獨居人士、低收入家庭及居住在
+劏房或不適切居所的人士，可能缺乏足夠的冷氣、通風或社區支援，在極端天氣
+下更為脆弱。此外，交通中斷亦可能影響上班、上學及緊急服務。
 
-請分析極端天氣對香港社會的影響，
-比較兩種應對方向的優點與限制，
-並提出短期及長期的改善建議。
+在政策層面，社會對應對極端天氣的方向存在不同觀點。有意見認為，政府應
+優先投資大型基建及工程，包括改善排水系統、加固斜坡、提升樓宇抗風能力
+及增加城市綠化，以從根本上提升城市抵禦極端天氣的能力。支持者指出，大型
+基建的效益較為長遠，能減少重複發生的經濟損失及人命傷亡。然而，反對者則
+指出，大型工程成本高昂、施工時間長，而且未必能即時回應社區的實際需要。
 
-建議字數：800至1,000字。
-考試時間：60分鐘。
+另一種意見主張把更多資源投放於社區支援、公眾教育及保障弱勢群體的措施，
+包括設立臨時避暑中心、加強社區網絡、改善資訊發布、制訂清晰的工作及公共
+服務應變安排，並主動關顧有特殊需要的居民。支持者認為，這類措施能較快回應
+市民需要，並有助提升社區的應變能力。不過，反對者則指出，若缺乏基建的長期
+配合，單靠社區措施難以從根本上減低極端天氣帶來的風險。
+
+此外，極端天氣的應變亦涉及跨部門協調、資訊發布、應急物資供應及復原工作。
+若各部門之間的協調不足，或資訊發布不及時，市民可能難以及時採取適當的防護
+措施。因此，有觀點認為政府應檢討現行的應變機制，加強跨部門演練，並定期
+向公眾發布風險資訊。
+
+請分析極端天氣對香港社會的影響，比較「優先投資大型基建」與「優先加強社區
+支援」兩種應對方向的優點與限制，並提出短期及長期的改善建議。請以香港的
+實際情況作答。
+
+建議字數：1,000至1,200字。
+考試時間：75分鐘。
 """,
 
     "guide": """
 【建議中心論點】
 
-面對極端天氣，香港應同時提升基建承受能力
-及社區應變能力，建立兼顧預防、應變和復原的制度。
+面對極端天氣，香港應同時提升基建承受能力及社區應變能力，建立兼顧預防、
+應變和復原的制度，並特別關注弱勢群體的需要。
 
 【第一部分：問題背景】
 
-極端天氣涉及公共安全、經濟活動、
-交通運作及社會公平。
+極端天氣涉及公共安全、經濟活動、交通運作、樓宇安全及社會公平。香港作為
+高密度城市，極端天氣對城市運作的影響尤為顯著。
 
 【第二部分：社會影響】
 
-一、戶外工作者面對工作安排及收入壓力。
-二、長者及低收入家庭可能缺乏足夠生活支援。
-三、交通中斷影響上班、上學及公共服務。
+一、戶外工作者面對中暑及其他健康風險。
+二、長者、獨居人士及低收入家庭缺乏足夠支援。
+三、交通中斷影響上班、上學及緊急服務。
 四、基建維修及緊急應變增加公共開支。
+五、居住在劏房或不適切居所的人士更為脆弱。
 
 【第三部分：政策比較】
 
 大型基建：
-長期效益較大，但成本高、施工時間長，
-不能立即解決所有社區問題。
+優點：效益較長遠；能減少重複發生的經濟損失及人命傷亡；可從根本上提升
+城市抵禦能力。
+限制：成本高昂；施工時間長；未必能即時回應社區的實際需要。
 
 社區支援：
-可較快回應實際需要，
-但不能完全取代基建的長期作用。
+優點：可較快回應市民需要；有助提升社區應變能力；能針對弱勢群體。
+限制：若缺乏基建的長期配合，難以從根本上減低風險；資源及協調要求較高。
 
 【第四部分：短期建議】
 
-1. 改善跨部門資訊發布。
-2. 加強社區中心及臨時支援服務。
+1. 改善跨部門資訊發布機制。
+2. 加強社區中心及臨時避暑／避寒中心服務。
 3. 制訂清晰的工作及公共服務應變安排。
-4. 主動關顧有特殊需要的居民。
+4. 主動關顧有特殊需要的居民，包括長者、獨居人士及殘疾人士。
+5. 加強戶外工作者的職業安全及健康保障。
+6. 檢討極端天氣下的交通及緊急服務安排。
 
 【第五部分：長期建議】
 
-1. 改善排水設施及城市綠化。
-2. 增加遮蔭及公共休息空間。
-3. 把氣候風險納入城市規劃。
-4. 定期檢討基建及社區應變能力。
+1. 改善排水設施及加固斜坡。
+2. 增加城市綠化及遮蔭設施。
+3. 把氣候風險納入城市規劃及樓宇設計。
+4. 提升樓宇抗風及抗熱能力。
+5. 定期檢討基建及社區應變能力。
+6. 加強公眾教育及社區演練。
 
 【第六部分：成效評估】
 
-比較服務中斷時間、社區支援覆蓋率、
-事故數目、復原所需時間及政策成本效益。
+比較服務中斷時間、社區支援覆蓋率、事故數目、復原所需時間、弱勢群體
+受助比例及政策成本效益。
 
 【結論】
 
-政府應採取長短期措施並行的策略，
-確保城市發展能夠適應不同的氣候挑戰。
+政府應採取長短期措施並行的策略，確保城市發展能夠適應不同的氣候挑戰，
+並特別關注弱勢群體的需要。
 """,
 }
-
 
 # ============================================================
 # B5 — ENGLISH ESSAY
@@ -988,85 +1118,112 @@ B_CHINESE_ESSAY = {
 
 B_ENGLISH_ESSAY = {
 
-    "title": "Tourism Development and Quality of Life",
+    "title": "Tourism Development, Overtourism and Residents' Quality of Life",
+
+    "minutes": 75,
 
     "prompt": """
-Hong Kong seeks to maintain its attractiveness as an
-international tourist destination.
+Hong Kong has long been one of the world's most popular tourist destinations,
+attracting visitors for its shopping, dining, culture, natural scenery and
+theme parks. Tourism supports employment across the retail, hospitality,
+transport and food and beverage sectors, and contributes significantly to the
+local economy. Following the reopening of borders after the COVID-19 pandemic,
+visitor numbers have rebounded, and the Government has introduced various
+initiatives to promote tourism and attract international events.
 
-Tourism can support employment, local businesses and
-economic development.
+However, the concentration of visitors in particular neighbourhoods has raised
+concerns about overtourism. Residents in popular districts have complained
+about congestion on public transport, queues at restaurants, noise, litter and
+pressure on public facilities. Some local businesses have benefited, while
+others — particularly small shops serving local customers — have been displaced
+by businesses catering to visitors. Concerns have also been raised about the
+environmental impact of tourism, including waste generation and strain on
+infrastructure.
 
-Nevertheless, a high concentration of visitors in
-particular neighbourhoods may create pressure on
-transport, public facilities, the environment and
-residents' quality of life.
+These concerns have prompted debate about how Hong Kong should manage tourism
+development. Some argue that Hong Kong should continue to attract as many
+visitors as possible, since tourism is a vital source of revenue and
+employment. Others argue that the focus should shift from visitor numbers to
+visitor quality — attracting higher-spending visitors, encouraging visitors to
+explore beyond traditional tourist districts, and managing visitor flows more
+effectively.
 
-Write an essay examining how Hong Kong can promote tourism
-while protecting the interests of local communities.
+Additional issues include the distribution of tourism benefits across
+districts, the role of residents in decision-making about tourism activities
+in their neighbourhoods, the coordination of transport and public facilities
+during peak periods, and the environmental sustainability of tourism. There
+have also been calls for better data collection on visitor flows, spending
+patterns and resident satisfaction, so that tourism policy can be
+evidence-based.
 
-Discuss the benefits and challenges of tourism development
-and recommend practical measures to achieve a more
-sustainable balance.
+Write an essay examining how Hong Kong can promote tourism while protecting the
+interests and quality of life of local communities. Discuss the economic
+benefits and social and environmental challenges of tourism development, and
+recommend practical measures to achieve a more sustainable balance. Your
+recommendations should be specific, feasible and proportionate.
 
-Suggested length: 500–700 words.
-Time allowed: 60 minutes.
+Suggested length: 700–900 words.
+Time allowed: 75 minutes.
 """,
 
     "guide": """
 SUGGESTED CENTRAL ARGUMENT
 
-Hong Kong should move beyond a narrow emphasis on visitor
-numbers and develop a tourism strategy that creates
-economic value without imposing disproportionate costs
-on local communities.
+Hong Kong should move beyond a narrow emphasis on visitor numbers and develop
+a tourism strategy that creates economic value without imposing
+disproportionate costs on local communities. Tourism policy should be
+evidence-based, consultative and attentive to the distribution of benefits
+and costs.
 
 1. INTRODUCTION
 
-Explain why economic development and residents' quality
-of life should be considered together.
+Explain why economic development and residents' quality of life should be
+considered together. Establish that tourism is a significant economic sector
+but also a source of social and environmental pressure.
 
 2. ECONOMIC BENEFITS
 
-- Employment opportunities.
+- Employment opportunities across retail, hospitality, transport and food
+  and beverage sectors.
 - Revenue for local businesses.
-- Cultural exchange.
-- International exposure.
+- Cultural exchange and international exposure.
 - Opportunities for district-level economic development.
+- Support for the convention, exhibition and events sectors.
 
 3. SOCIAL AND ENVIRONMENTAL CHALLENGES
 
 - Congestion in popular neighbourhoods.
 - Pressure on transport and public facilities.
-- Noise and environmental concerns.
-- Uneven distribution of economic benefits.
+- Noise and litter.
+- Displacement of small shops serving local customers.
+- Environmental impact, including waste generation.
+- Uneven distribution of economic benefits across districts.
+- Limited role of residents in decision-making about tourism activities.
 
 4. RECOMMENDATIONS
 
-Develop alternative attractions outside traditional
-tourist districts.
-
-Encourage visitors to travel at less congested times.
-
-Consult residents before introducing tourism activities
-in residential neighbourhoods.
-
-Coordinate transport, cleaning and public facilities.
-
-Support local businesses and encourage responsible
-visitor behaviour.
+- Develop alternative attractions outside traditional tourist districts.
+- Encourage visitors to travel at less congested times and to explore
+  beyond popular areas.
+- Consult residents before introducing tourism activities in residential
+  neighbourhoods.
+- Coordinate transport, cleaning and public facilities during peak periods.
+- Support local businesses and encourage responsible visitor behaviour.
+- Collect better data on visitor flows, spending patterns and resident
+  satisfaction.
+- Publish regular tourism impact reports.
 
 5. IMPLEMENTATION AND EVALUATION
 
-Pilot measures in selected districts before expansion.
-
-Monitor visitor spending, resident satisfaction,
-traffic conditions, complaints and environmental impact.
+Pilot measures in selected districts before expansion. Monitor visitor
+spending, resident satisfaction, traffic conditions, complaints and
+environmental impact.
 
 6. CONCLUSION
 
-The objective should be sustainable economic value
-rather than visitor numbers alone.
+The objective should be sustainable economic value rather than visitor numbers
+alone. Tourism policy should balance economic benefits, community interests
+and environmental sustainability.
 
 USEFUL EXPRESSIONS
 
@@ -1076,6 +1233,9 @@ USEFUL EXPRESSIONS
 - carrying capacity
 - geographical distribution of visitors
 - long-term economic benefits
+- evidence-based tourism policy
+- visitor flow management
+- resident satisfaction indicators
 """,
 }
 
