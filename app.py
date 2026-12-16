@@ -4316,11 +4316,14 @@ def inject_support_email():
         "support_hours": setting("support_hours"),
         "support_response_time": setting("support_response_time"),
     }
-
-
 # ============================================================
 # DATABASE
 # ============================================================
+
+import os
+
+DB = os.environ.get("DATABASE_PATH", "app.db")
+
 
 def db():
     if "db" not in g:
@@ -4344,7 +4347,6 @@ def one(sql, args=()):
 
 def all_rows(sql, args=()):
     return db().execute(sql, args).fetchall()
-
 
 # ============================================================
 # SETTINGS HELPERS
