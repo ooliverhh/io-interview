@@ -17613,66 +17613,22 @@ ACTIVATION_PRODUCTS = {
 # ============================================================
 
 def activation_email_worker_v7(payload):
-
-    uid = payload["uid"]
-
-    product = payload["product"]
-
     try:
-
-        print(
-            f"[ACTIVATION V7] Starting Gmail submission. "
-            f"UID={uid} Product={product}",
-            flush=True
-        )
-
-        result = send_gmail_message(
-
-            recipient=payload["recipient"],
-
-            subject=payload["subject"],
-
-            text_content=payload["text"],
-
-            html_content=payload["html"],
-
-        )
-
-        if result:
-
-            print(
-                f"[ACTIVATION V7 SUCCESS] "
-                f"Gmail accepted customer email. "
-                f"UID={uid} Product={product}",
-                flush=True
+        result = send_customer_activation_email(**payload)
+        if not result:
+            app.logger.error(
+                f"[EMAIL WORKER] returned False "
+                f"recipient={payload.get('recipient')} "
+                f"product={payload.get('product')}"
             )
-
-        else:
-
-            print(
-                f"[ACTIVATION V7 FAILED] "
-                f"Gmail returned no confirmation. "
-                f"UID={uid}",
-                flush=True
-            )
-
-    except GmailServiceError as error:
-
-        print(
-            f"[ACTIVATION V7 GMAIL ERROR] "
-            f"UID={uid} Reason={error.reason}",
-            flush=True
+        return result
+    except Exception as e:
+        app.logger.exception(
+            f"[EMAIL WORKER] EXCEPTION "
+            f"recipient={payload.get('recipient')} "
+            f"type={type(e).__name__} msg={e}"
         )
-
-    except Exception as error:
-
-        app.logger.error(
-            "[ACTIVATION V7 WORKER ERROR] "
-            "UID=%s Error=%s",
-            uid,
-            type(error).__name__
-        )
-
+        return False
 
 # ============================================================
 # CUSTOMER ACTIVATION NOTIFICATION
