@@ -11831,11 +11831,10 @@ def notify_admin_payment(
             else "未綁定電郵地址"
 
         )
-
         payload = {
-    "uid": customer["id"],
-    "username": customer["name"],
-    "recipient": customer_email,
+    "uid": uid,
+    "username": username,          # 从 users 表取，如 customer["name"]；取不到用 recipient.split("@")[0]
+    "recipient": recipient,
     "product": product,
     "amount": int(amount),
     "payment_method": payment_method,
