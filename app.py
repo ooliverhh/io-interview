@@ -3659,6 +3659,10 @@ def install_payments(
     # ========================================================
     # FPS ADMINISTRATOR REVIEW
     # ========================================================
+# ========================================================
+    # FPS ADMINISTRATOR PAYMENT REVIEW
+    # AUTOMATIC CUSTOMER ACTIVATION EMAIL
+    # ========================================================
 
     @app.post("/admin/payments/<int:pid>/<op>")
     def review_payment(pid, op):
@@ -3666,6 +3670,12 @@ def install_payments(
         administrator = require_admin()
 
         new_ref = None
+
+        customer_email_queued = False
+
+        # ====================================================
+        # DATABASE TRANSACTION
+        # ====================================================
 
         with db():
 
@@ -3682,13 +3692,23 @@ def install_payments(
 
             if not row:
 
-                abort(404)
+                abort(404, "找不到付款證明。")
 
             product = row["product"]
 
-            item = get_item(product)
+            if product not in PRODUCTS:
+
+                abort(400, "付款產品不正確。")
+
+            item = PRODUCTS[product]
 
             amount = row["amount"]
+
+            uid = row["uid"]
+
+            # ================================================
+            # DELETE PAYMENT PROOF
+            # ================================================
 
             if op == "delete":
 
@@ -3700,13 +3720,17 @@ def install_payments(
                     (pid,)
                 )
 
+            # ================================================
+            # APPROVE OR REJECT PAYMENT
+            # ================================================
+
             elif op in ("approve", "reject"):
 
                 if row["status"] != "pending":
 
                     abort(
                         409,
-                        "付款紀錄已處理。"
+                        "此付款證明已經處理，請勿重複操作。"
                     )
 
                 if op == "approve":
@@ -3715,8 +3739,8 @@ def install_payments(
                         item["price"]
                     }
 
-                    # Preserve existing historical HK$99
-                    # interview proof records.
+                    # Historical HK$99 interview payments.
+
                     if product == "interview":
 
                         accepted_amounts.add(9900)
@@ -3725,7 +3749,7 @@ def install_payments(
 
                         abort(
                             400,
-                            "付款金額異常，請先核對付款紀錄。"
+                            "付款金額與產品不符，請重新核對。"
                         )
 
                 new_status = (
@@ -3734,7 +3758,7 @@ def install_payments(
                     else "rejected"
                 )
 
-                db().execute(
+                result = db().execute(
                     """
                     UPDATE payment_proofs
 
@@ -3743,6 +3767,7 @@ def install_payments(
                         reviewed_at=?
 
                     WHERE id=?
+
                     AND status='pending'
                     """,
                     (
@@ -3753,9 +3778,20 @@ def install_payments(
                     )
                 )
 
+                if result.rowcount != 1:
+
+                    abort(
+                        409,
+                        "付款紀錄已被更新，請重新整理。"
+                    )
+
+                # ============================================
+                # ACTIVATE PURCHASED PRODUCT
+                # ============================================
+
                 if (
                     op == "approve"
-                    and not paid(row["uid"], product)
+                    and not paid(uid, product)
                 ):
 
                     new_ref = (
@@ -3777,7 +3813,7 @@ def install_payments(
                         """,
                         (
                             new_ref,
-                            row["uid"],
+                            uid,
                             amount,
                             product
                         )
@@ -3785,13 +3821,24 @@ def install_payments(
 
             else:
 
-                abort(400, "操作不正確。")
+                abort(
+                    400,
+                    "付款操作不正確。"
+                )
+
+        # ====================================================
+        # DATABASE COMMITTED SUCCESSFULLY
+        # ====================================================
+
+        # ====================================================
+        # DELETE PHYSICAL PAYMENT FILE
+        # ====================================================
 
         if op == "delete":
 
             path = (
                 proof_dir
-                / str(row["uid"])
+                / str(uid)
                 / Path(row["filename"]).name
             )
 
@@ -3802,83 +3849,136 @@ def install_payments(
             except OSError:
 
                 app.logger.warning(
-                    "Unable to delete payment proof file."
+                    "[FPS] Unable to delete payment proof file."
                 )
 
-            flash("付款證明已刪除。")
-elif new_ref:
+            flash("付款證明已成功刪除。")
 
-            # =================================================
-            # AUTOMATIC CUSTOMER ACTIVATION EMAIL
-            # =================================================
+            return redirect(
+                "/admin/payments",
+                303
+            )
+
+        # ====================================================
+        # PAYMENT REJECTED
+        # ====================================================
+
+        if op == "reject":
+
+            flash("付款證明已拒絕。")
+
+            return redirect(
+                "/admin/payments",
+                303
+            )
+
+        # ====================================================
+        # PRODUCT ALREADY ACTIVATED
+        # ====================================================
+
+        if new_ref is None:
+
+            flash(
+                "付款證明已批准，"
+                "該用戶已有相關產品的使用權。"
+            )
+
+            return redirect(
+                "/admin/payments",
+                303
+            )
+
+        # ====================================================
+        # AUTOMATIC CUSTOMER ACTIVATION EMAIL
+        # ====================================================
+
+        try:
 
             customer_email_queued = notify_customer_activation(
-
                 reference=new_ref,
-
                 payment_method="轉數快 FPS"
-
             )
 
-            # =================================================
-            # EXISTING ADMINISTRATOR PAYMENT NOTIFICATION
-            # =================================================
+            print(
+                f"[CUSTOMER ACTIVATION EMAIL] "
+                f"UID={uid} "
+                f"Product={product} "
+                f"Queued={customer_email_queued}",
+                flush=True
+            )
+
+        except Exception as error:
+
+            customer_email_queued = False
+
+            app.logger.error(
+                "[CUSTOMER EMAIL ERROR] "
+                "UID=%s Product=%s Error=%s",
+                uid,
+                product,
+                type(error).__name__
+            )
+
+        # ====================================================
+        # EXISTING ADMINISTRATOR PAYMENT EMAIL
+        # ====================================================
+
+        try:
 
             notify_admin_payment(
-
-                uid=row["uid"],
-
+                uid=uid,
                 amount=amount,
-
                 product=product,
-
                 payment_method="轉數快 FPS（已核實）",
-
                 reference=new_ref,
-
                 notification_type="completed"
-
             )
 
-            # =================================================
-            # ADMINISTRATOR CONFIRMATION MESSAGE
-            # =================================================
+        except Exception as error:
 
-            if customer_email_queued:
+            app.logger.error(
+                "[ADMIN PAYMENT EMAIL ERROR] "
+                "UID=%s Product=%s Error=%s",
+                uid,
+                product,
+                type(error).__name__
+            )
 
-                flash(
+        # ====================================================
+        # SUCCESS LOG
+        # ====================================================
 
-                    f"✅ 已成功開通「{item['name']}」。"
+        print(
+            f"[FPS APPROVED] "
+            f"UID={uid} "
+            f"Product={product} "
+            f"Amount=HK${amount / 100:.2f}",
+            flush=True
+        )
 
-                    "客戶付款確認及開通通知已加入發送佇列。"
+        # ====================================================
+        # ADMINISTRATOR SUCCESS MESSAGE
+        # ====================================================
 
-                )
+        if customer_email_queued:
 
-            else:
-
-                flash(
-
-                    f"✅ 已成功開通「{item['name']}」。"
-
-                    "但未能安排客戶通知電郵，"
-
-                    "請檢查Gmail設定或用戶的電郵驗證狀態。"
-
-                )
-
-        elif op == "approve":
-
-            flash("此用戶已擁有相關產品。")
+            flash(
+                f"✅ 已成功開通「{item['name']}」。"
+                "客戶付款確認及開通通知已加入發送佇列。"
+            )
 
         else:
 
-            flash("付款證明已拒絕。")
+            flash(
+                f"✅ 已成功開通「{item['name']}」。"
+                "但未能安排客戶通知電郵，"
+                "請檢查Gmail設定或用戶電郵驗證狀態。"
+            )
 
         return redirect(
             "/admin/payments",
             303
         )
-
     # ========================================================
     # ADMINISTRATOR PRODUCT PERMISSIONS
     # ========================================================
