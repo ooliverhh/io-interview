@@ -17605,7 +17605,139 @@ def notify_customer_activation(
         # a successfully confirmed payment.
 
         return False
-        
+# ============================================================
+# ADMIN TEST CUSTOMER ACTIVATION EMAIL
+# ============================================================
+
+@app.post("/admin/test-activation-email/<product>")
+def admin_test_activation_email(product):
+
+    require_admin()
+
+    if product not in CUSTOMER_EMAIL_PRODUCTS:
+
+        abort(404)
+
+    if not EMAIL_ENABLED:
+
+        flash(
+            "Gmail API尚未設定完成。"
+        )
+
+        return redirect("/admin", 303)
+
+    if not ADMIN_EMAIL:
+
+        flash(
+            "尚未設定管理員電郵地址。"
+        )
+
+        return redirect("/admin", 303)
+
+    if not CUSTOMER_PAYMENT_EMAIL_ENABLED:
+
+        flash(
+            "客戶付款通知功能已停用。"
+        )
+
+        return redirect("/admin", 303)
+
+    now = time.time()
+
+    with db():
+
+        db().execute("BEGIN IMMEDIATE")
+
+        key = "last_activation_test_" + product
+
+        previous = float(
+            setting(key, "0")
+        )
+
+        if now - previous < 30:
+
+            flash(
+                "請等待30秒後再次測試。"
+            )
+
+            return redirect("/admin", 303)
+
+        save_setting(
+            key,
+            str(now)
+        )
+
+    try:
+
+        amount = (
+
+            20000
+
+            if product == "written"
+
+            else 45000
+
+        )
+
+        result = send_customer_activation_email(
+
+            uid=0,
+
+            username="Oliver（測試帳戶）",
+
+            recipient=ADMIN_EMAIL,
+
+            product=product,
+
+            amount=amount,
+
+            payment_method="測試付款（沒有實際交易）",
+
+            reference="TEST-" + secrets.token_hex(6),
+
+            confirmed_time=datetime.now(HK).strftime(
+                "%Y-%m-%d %H:%M:%S"
+            ),
+
+            support_email=get_support_email(),
+
+        )
+
+        if result:
+
+            flash(
+
+                "✅ Gmail已接受客戶開通測試電郵，"
+
+                "請檢查管理員信箱及垃圾郵件。"
+
+            )
+
+        else:
+
+            flash(
+                "未能發送測試電郵。"
+            )
+
+    except Exception as error:
+
+        app.logger.error(
+
+            "[ACTIVATION TEST FAILED] %s",
+
+            type(error).__name__
+
+        )
+
+        flash(
+
+            "❌ 測試電郵發送失敗，"
+
+            "請檢查Gmail API設定及Render Logs。"
+
+        )
+
+    return redirect("/admin", 303)
 # ============================================================
 # FINAL APPLICATION STARTUP
 # ============================================================
