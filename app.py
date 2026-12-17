@@ -17523,7 +17523,159 @@ def customer_activation_email_worker(payload):
 
 
 # ============================================================
-# QUEUE CUSTOMER EMAIL AFTER CONFIRMED PAYMENT
+# IO CUSTOMER ACTIVATION EMAIL
+# VERSION 7.0
+# AUTOMATIC PAYMENT CONFIRMATION
+# ============================================================
+
+import os
+import time
+import secrets
+
+from html import escape
+from concurrent.futures import ThreadPoolExecutor
+
+
+CUSTOMER_EMAIL_EXECUTOR = ThreadPoolExecutor(
+    max_workers=2,
+    thread_name_prefix="customer-activation"
+)
+
+
+# ============================================================
+# PRODUCT CONFIGURATION
+# ============================================================
+
+ACTIVATION_PRODUCTS = {
+
+    "interview": {
+
+        "name": "IO 無限次模擬面試",
+
+        "icon": "🎤",
+
+        "color": "#10665c",
+
+        "background": "#e3f5ec",
+
+        "destination": "/",
+
+        "button": "立即開始模擬面試",
+
+        "features": [
+            "六大面試範疇",
+            "28分鐘完整限時模擬面試",
+            "每次隨機抽取9條面試題目",
+            "廣東話、英文及普通話練習",
+            "詳細參考答案及思考框架",
+            "延伸追問",
+            "錄音及文字作答",
+            "無限次重新抽題",
+        ],
+
+    },
+
+    "written": {
+
+        "name": "IO 模擬筆試套裝",
+
+        "icon": "📝",
+
+        "color": "#285ea8",
+
+        "background": "#e8f1ff",
+
+        "destination": "/written",
+
+        "button": "立即開始模擬筆試",
+
+        "features": [
+            "兩套完整模擬筆試",
+            "合共10份獨立試卷",
+            "英文運用60題",
+            "中文運用60題",
+            "能力傾向測試60題",
+            "中文寫作2篇",
+            "英文寫作2篇",
+            "選擇題自動評分及答案解析",
+            "中英文作文參考分析框架",
+            "個人成績紀錄",
+            "無限次重新練習",
+        ],
+
+    },
+
+}
+
+
+# ============================================================
+# CUSTOMER EMAIL DELIVERY WORKER
+# ============================================================
+
+def activation_email_worker_v7(payload):
+
+    uid = payload["uid"]
+
+    product = payload["product"]
+
+    try:
+
+        print(
+            f"[ACTIVATION V7] Starting Gmail submission. "
+            f"UID={uid} Product={product}",
+            flush=True
+        )
+
+        result = send_gmail_message(
+
+            recipient=payload["recipient"],
+
+            subject=payload["subject"],
+
+            text_content=payload["text"],
+
+            html_content=payload["html"],
+
+        )
+
+        if result:
+
+            print(
+                f"[ACTIVATION V7 SUCCESS] "
+                f"Gmail accepted customer email. "
+                f"UID={uid} Product={product}",
+                flush=True
+            )
+
+        else:
+
+            print(
+                f"[ACTIVATION V7 FAILED] "
+                f"Gmail returned no confirmation. "
+                f"UID={uid}",
+                flush=True
+            )
+
+    except GmailServiceError as error:
+
+        print(
+            f"[ACTIVATION V7 GMAIL ERROR] "
+            f"UID={uid} Reason={error.reason}",
+            flush=True
+        )
+
+    except Exception as error:
+
+        app.logger.error(
+            "[ACTIVATION V7 WORKER ERROR] "
+            "UID=%s Error=%s",
+            uid,
+            type(error).__name__
+        )
+
+
+# ============================================================
+# CUSTOMER ACTIVATION NOTIFICATION
 # ============================================================
 
 def notify_customer_activation(
@@ -17531,31 +17683,60 @@ def notify_customer_activation(
     payment_method="轉數快 FPS"
 ):
 
-    if not CUSTOMER_PAYMENT_EMAIL_ENABLED:
-
-        app.logger.info(
-            "[CUSTOMER EMAIL] Notifications disabled."
-        )
-
-        return False
-
-    if not EMAIL_ENABLED:
-
-        app.logger.warning(
-            "[CUSTOMER EMAIL] Gmail is not configured."
-        )
-
-        return False
-
     try:
 
-        # Retrieve the confirmed order and verified customer.
+        print(
+            "[ACTIVATION V7] Notification function called.",
+            flush=True
+        )
+
+        # ----------------------------------------------------
+        # CHECK NOTIFICATION SETTING
+        # ----------------------------------------------------
+
+        enabled = os.getenv(
+            "CUSTOMER_PAYMENT_EMAIL_ENABLED",
+            "true"
+        ).strip().lower() in (
+            "true", "1", "yes", "on"
+        )
+
+        if not enabled:
+
+            print(
+                "[ACTIVATION V7 ERROR] "
+                "Customer email notifications disabled.",
+                flush=True
+            )
+
+            return False
+
+        # ----------------------------------------------------
+        # CHECK GMAIL
+        # ----------------------------------------------------
+
+        if not EMAIL_ENABLED:
+
+            print(
+                "[ACTIVATION V7 ERROR] "
+                "Gmail configuration incomplete.",
+                flush=True
+            )
+
+            return False
+
+        print(
+            "[ACTIVATION V7] Gmail configuration available.",
+            flush=True
+        )
+
+        # ----------------------------------------------------
+        # FIND CONFIRMED ORDER
+        # ----------------------------------------------------
 
         order = one(
-
             """
             SELECT
-
                 o.ref,
                 o.uid,
                 o.amount,
@@ -17566,9 +17747,9 @@ def notify_customer_activation(
                 u.email,
                 u.email_verified
 
-            FROM orders o
+            FROM orders AS o
 
-            JOIN users u
+            INNER JOIN users AS u
 
             ON u.id=o.uid
 
@@ -17578,133 +17759,733 @@ def notify_customer_activation(
 
             LIMIT 1
             """,
-
             (reference,)
-
         )
 
-        if not order:
+        if order is None:
 
-            app.logger.warning(
-                "[CUSTOMER EMAIL] Confirmed order not found."
+            print(
+                "[ACTIVATION V7 ERROR] "
+                "Confirmed order not found.",
+                flush=True
             )
 
             return False
 
-        if order["product"] not in CUSTOMER_EMAIL_PRODUCTS:
+        uid = order["uid"]
 
-            return False
+        product = order["product"]
 
-        if order["amount"] <= 0:
+        username = order["name"]
 
-            # Do not describe complimentary access
-            # as a completed customer payment.
+        amount = int(order["amount"])
 
-            return False
+        recipient = str(
+            order["email"] or ""
+        ).strip()
 
-        if (
+        verified = order["email_verified"]
 
-            not order["email"]
+        print(
+            f"[ACTIVATION V7] "
+            f"Order found. "
+            f"UID={uid} "
+            f"Product={product} "
+            f"EmailPresent={bool(recipient)} "
+            f"Verified={verified}",
+            flush=True
+        )
 
-            or order["email_verified"] != 1
+        # ----------------------------------------------------
+        # VALIDATE CUSTOMER ACCOUNT
+        # ----------------------------------------------------
 
-        ):
+        if not recipient:
 
-            app.logger.warning(
-
-                "[CUSTOMER EMAIL] "
-                "No verified customer email. UID=%s",
-
-                order["uid"]
-
+            print(
+                f"[ACTIVATION V7 ERROR] "
+                f"UID={uid} has no linked email.",
+                flush=True
             )
 
             return False
 
-        recipient = validate_email(
+        if verified != 1:
 
-            order["email"],
+            print(
+                f"[ACTIVATION V7 ERROR] "
+                f"UID={uid} email is not verified.",
+                flush=True
+            )
 
-            check_deliverability=False,
+            return False
 
-            allow_smtputf8=False
+        if product not in ACTIVATION_PRODUCTS:
 
-        ).normalized
+            print(
+                f"[ACTIVATION V7 ERROR] "
+                f"Invalid product={product}",
+                flush=True
+            )
 
-        confirmed_time = datetime.now(HK).strftime(
+            return False
+
+        if amount <= 0:
+
+            print(
+                f"[ACTIVATION V7] "
+                f"Complimentary order skipped. UID={uid}",
+                flush=True
+            )
+
+            return False
+
+        try:
+
+            recipient = validate_email(
+                recipient,
+                check_deliverability=False,
+                allow_smtputf8=False
+            ).normalized
+
+        except EmailNotValidError:
+
+            print(
+                f"[ACTIVATION V7 ERROR] "
+                f"Invalid email format. UID={uid}",
+                flush=True
+            )
+
+            return False
+
+        # ----------------------------------------------------
+        # PRODUCT DETAILS
+        # ----------------------------------------------------
+
+        item = ACTIVATION_PRODUCTS[product]
+
+        product_name = item["name"]
+
+        color = item["color"]
+
+        background = item["background"]
+
+        icon = item["icon"]
+
+        button_text = item["button"]
+
+        amount_text = f"HK${amount / 100:,.2f}"
+
+        website = BASE.rstrip("/")
+
+        destination = website + item["destination"]
+
+        support = (
+            os.getenv(
+                "SUPPORT_EMAIL",
+                "admin@dsinterviewroom.com"
+            ).strip()
+            or "admin@dsinterviewroom.com"
+        )
+
+        timestamp = datetime.now(HK).strftime(
             "%Y-%m-%d %H:%M:%S"
         )
 
-        # Obtain all database values before starting
-        # the background thread.
+        subject = (
+            "【IO 筆試及面試練習室】"
+            f"付款已確認｜{product_name}已成功開通！"
+        )
 
-        payload = {
+        # ----------------------------------------------------
+        # PLAIN TEXT EMAIL
+        # ----------------------------------------------------
 
-            "uid": order["uid"],
+        feature_text = "\n".join(
+            "✓ " + feature
+            for feature in item["features"]
+        )
 
-            "username": order["name"],
+        text_content = (
 
-            "recipient": recipient,
+            "IO 筆試及面試練習室\n"
 
-            "product": order["product"],
+            "================================\n\n"
 
-            "amount": int(order["amount"]),
+            f"親愛的 {username}：\n\n"
 
-            "payment_method": payment_method,
+            "多謝你選擇 IO 筆試及面試練習室！\n\n"
 
-            "reference": str(order["ref"]),
+            "我們已成功核實你的付款，"
+            "並已為你的帳戶開通相關練習權限。\n\n"
 
-            "confirmed_time": confirmed_time,
+            f"購買產品：{product_name}\n"
 
-            "support_email": get_support_email(),
+            f"付款金額：{amount_text}\n"
 
-        }
+            f"付款方式：{payment_method}\n"
 
-        # Reuse existing background email executor.
+            f"訂單編號：{reference}\n"
 
-        PAYMENT_EMAIL_EXECUTOR.submit(
+            f"通知時間：{timestamp}（香港時間）\n"
 
-            customer_activation_email_worker,
+            "使用狀態：已開通\n"
 
-            payload
+            "練習次數：無限次\n\n"
+
+            "【套裝內容】\n\n"
+
+            f"{feature_text}\n\n"
+
+            "【立即開始練習】\n\n"
+
+            f"{destination}\n\n"
+
+            "如尚未登入，請先登入購買套裝的帳戶。\n\n"
+
+            "機會，留俾有準備嘅人。\n"
+
+            "每一次練習，都係一次進步嘅機會。\n\n"
+
+            "祝你備試順利，發揮最佳表現！\n\n"
+
+            f"客戶支援：{support}\n\n"
+
+            "此電郵由系統自動發送。"
 
         )
 
+        # ----------------------------------------------------
+        # HTML EMAIL
+        # ----------------------------------------------------
+
+        features_html = "".join(
+
+            f"""
+            <div style="
+                padding:8px 0;
+                font-size:15px;
+                color:#193f3b;
+            ">
+
+                <strong style="color:{color}">
+
+                    ✓
+
+                </strong>
+
+                {escape(feature)}
+
+            </div>
+            """
+
+            for feature in item["features"]
+
+        )
+
+        details = [
+
+            ("用戶名稱", username),
+
+            ("購買產品", product_name),
+
+            ("付款金額", amount_text),
+
+            ("付款方式", payment_method),
+
+            ("訂單編號", reference),
+
+            ("通知時間", timestamp + "（香港時間）"),
+
+            ("使用狀態", "✅ 已開通"),
+
+            ("練習次數", "無限次"),
+
+        ]
+
+        table_html = "".join(
+
+            f"""
+            <tr>
+
+                <td style="
+                    width:32%;
+                    padding:12px;
+                    background:#edf7f3;
+                    border:1px solid #d5e4df;
+                    font-weight:bold;
+                ">
+
+                    {escape(str(label))}
+
+                </td>
+
+                <td style="
+                    padding:12px;
+                    border:1px solid #d5e4df;
+                    overflow-wrap:anywhere;
+                ">
+
+                    {escape(str(value))}
+
+                </td>
+
+            </tr>
+            """
+
+            for label, value in details
+
+        )
+
+        html_content = f"""
+
+        <!doctype html>
+
+        <html lang="zh-HK">
+
+        <head>
+
+            <meta charset="utf-8">
+
+            <meta name="viewport"
+                  content="width=device-width,initial-scale=1">
+
+        </head>
+
+        <body style="
+            background:#f2f7f5;
+            font-family:Arial,sans-serif;
+            color:#193f3b;
+            padding:20px 10px;
+            margin:0;
+        ">
+
+            <div style="
+                max-width:620px;
+                margin:auto;
+                background:white;
+                border-radius:18px;
+                border:1px solid #d5e4df;
+                overflow:hidden;
+            ">
+
+                <div style="
+                    background:#103f3b;
+                    text-align:center;
+                    padding:30px 18px;
+                    color:white;
+                ">
+
+                    <h1 style="
+                        margin:0;
+                        font-size:24px;
+                    ">
+
+                        IO 筆試及面試練習室
+
+                    </h1>
+
+                    <p style="
+                        margin:10px 0 0;
+                        color:#d9eee9;
+                        font-size:14px;
+                    ">
+
+                        入境事務主任一站式備試平台
+
+                    </p>
+
+                </div>
+
+                <div style="
+                    padding:25px 20px;
+                    line-height:1.8;
+                ">
+
+                    <div style="
+                        background:{background};
+                        border-radius:15px;
+                        text-align:center;
+                        padding:24px 12px;
+                    ">
+
+                        <div style="font-size:45px">
+
+                            ✅
+
+                        </div>
+
+                        <h2 style="
+                            font-size:24px;
+                            margin:10px 0;
+                            color:{color};
+                        ">
+
+                            付款已確認！
+
+                        </h2>
+
+                        <p style="
+                            font-weight:bold;
+                            font-size:17px;
+                            color:{color};
+                        ">
+
+                            你的練習權限已成功開通
+
+                        </p>
+
+                    </div>
+
+                    <p>
+
+                        親愛的
+                        <strong>{escape(str(username))}</strong>：
+
+                    </p>
+
+                    <p>
+
+                        多謝你選擇 IO 筆試及面試練習室！
+
+                    </p>
+
+                    <p>
+
+                        我們已成功核實你的付款，
+                        並已為你的帳戶開通以下練習套裝。
+                        你現在可以登入平台，立即開始備試。
+
+                    </p>
+
+                    <div style="
+                        border:2px solid {color};
+                        border-radius:14px;
+                        padding:20px;
+                        margin:24px 0;
+                        text-align:center;
+                    ">
+
+                        <div style="font-size:36px">
+
+                            {icon}
+
+                        </div>
+
+                        <h2 style="
+                            font-size:21px;
+                            color:{color};
+                        ">
+
+                            {escape(product_name)}
+
+                        </h2>
+
+                        <strong style="color:{color}">
+
+                            ✓ 已開通 · 無限次練習
+
+                        </strong>
+
+                    </div>
+
+                    <div style="
+                        text-align:center;
+                        margin:25px 0;
+                    ">
+
+                        <a href="{escape(destination, quote=True)}"
+
+                           style="
+                               display:inline-block;
+                               background:{color};
+                               padding:16px 30px;
+                               border-radius:10px;
+                               color:white;
+                               font-weight:bold;
+                               text-decoration:none;
+                               font-size:17px;
+                           ">
+
+                            {escape(button_text)} →
+
+                        </a>
+
+                        <p style="
+                            font-size:13px;
+                            color:#617873;
+                        ">
+
+                            如尚未登入，
+                            請先登入購買套裝的帳戶。
+
+                        </p>
+
+                    </div>
+
+                    <h3>📋 你的訂單資料</h3>
+
+                    <table style="
+                        width:100%;
+                        border-collapse:collapse;
+                        font-size:14px;
+                    ">
+
+                        {table_html}
+
+                    </table>
+
+                    <h3 style="margin-top:28px">
+
+                        {icon} 你可以使用以下功能
+
+                    </h3>
+
+                    <div style="
+                        background:#f5f9f8;
+                        border-radius:12px;
+                        padding:18px;
+                    ">
+
+                        {features_html}
+
+                    </div>
+
+                    <div style="
+                        margin:28px 0;
+                        background:#103f3b;
+                        color:white;
+                        padding:25px 18px;
+                        text-align:center;
+                        border-radius:15px;
+                    ">
+
+                        <h3 style="
+                            color:white;
+                            margin:0 0 12px;
+                        ">
+
+                            機會，留俾有準備嘅人。
+
+                        </h3>
+
+                        <p style="
+                            color:#d9eee9;
+                            margin:0;
+                        ">
+
+                            每一次練習，
+                            都係一次進步嘅機會。
+
+                            <br>
+
+                            祝你備試順利，
+                            發揮最佳表現！
+
+                        </p>
+
+                    </div>
+
+                    <div style="
+                        text-align:center;
+                        border-radius:12px;
+                        background:#f2f7f5;
+                        padding:20px;
+                    ">
+
+                        <h3>📧 客戶支援</h3>
+
+                        <p>
+
+                            如有任何問題，歡迎聯絡我們。
+
+                        </p>
+
+                        <a href="mailto:{escape(support, quote=True)}"
+
+                           style="
+                               color:#10665c;
+                               font-weight:bold;
+                           ">
+
+                            {escape(support)}
+
+                        </a>
+
+                        <p style="
+                            font-size:13px;
+                            color:#617873;
+                        ">
+
+                            查詢時請提供訂單編號。
+                            <br>
+                            請勿提供密碼或電郵驗證碼。
+
+                        </p>
+
+                    </div>
+
+                    <p style="
+                        font-size:12px;
+                        color:#617873;
+                        text-align:center;
+                        margin-top:25px;
+                    ">
+
+                        © {datetime.now(HK).year}
+                        IO 筆試及面試練習室
+
+                        <br>
+
+                        此電郵由系統自動發送。
+
+                        <br>
+
+                        本平台為獨立備試工具，
+                        並非官方教材。
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        </body>
+
+        </html>
+
+        """
+
+        # ----------------------------------------------------
+        # SUBMIT BACKGROUND EMAIL
+        # ----------------------------------------------------
+
+        payload = {
+
+            "uid": uid,
+
+            "product": product,
+
+            "recipient": recipient,
+
+            "subject": subject,
+
+            "text": text_content,
+
+            "html": html_content,
+
+        }
+
+        CUSTOMER_EMAIL_EXECUTOR.submit(
+            activation_email_worker_v7,
+            payload
+        )
+
         print(
-
-            "[CUSTOMER EMAIL QUEUED] "
-            f"UID={order['uid']} "
-            f"Product={order['product']}",
-
+            f"[ACTIVATION V7 QUEUED] "
+            f"UID={uid} Product={product}",
             flush=True
-
         )
 
         return True
 
-    except EmailNotValidError:
-
-        app.logger.error(
-            "[CUSTOMER EMAIL] Invalid customer email."
-        )
-
-        return False
-
     except Exception as error:
 
-        app.logger.error(
-
-            "[CUSTOMER EMAIL QUEUE FAILED] "
-            "Error=%s",
-
+        app.logger.exception(
+            "[ACTIVATION V7 EXCEPTION] "
+            "Failed to prepare customer email. Error=%s",
             type(error).__name__
-
         )
 
-        # A notification failure must not reverse
-        # a successfully confirmed payment.
-
         return False
+
+
+# ============================================================
+# ADMINISTRATOR RESEND CUSTOMER EMAIL
+# ============================================================
+
+@app.post("/admin/resend-activation/<reference>")
+def admin_resend_activation(reference):
+
+    require_admin()
+
+    order = one(
+        """
+        SELECT ref,uid,amount,product,paid
+
+        FROM orders
+
+        WHERE ref=?
+
+        AND paid=1
+
+        AND amount>0
+        """,
+        (reference,)
+    )
+
+    if not order:
+
+        abort(
+            404,
+            "找不到有效的已付款訂單。"
+        )
+
+    if not reference.startswith("proof-"):
+
+        abort(
+            400,
+            "此功能目前只適用於已批准的FPS訂單。"
+        )
+
+    cooldown_key = "activation_resend_" + reference
+
+    now = time.time()
+
+    with db():
+
+        db().execute("BEGIN IMMEDIATE")
+
+        previous = float(
+            setting(cooldown_key, "0")
+        )
+
+        if now - previous < 60:
+
+            flash(
+                "請等待60秒後再次發送通知。"
+            )
+
+            return redirect("/admin", 303)
+
+        save_setting(
+            cooldown_key,
+            str(now)
+        )
+
+    success = notify_customer_activation(
+
+        reference=reference,
+
+        payment_method="轉數快 FPS"
+
+    )
+
+    if success:
+
+        flash(
+            "✅ 客戶開通通知已加入發送佇列。"
+        )
+
+    else:
+
+        flash(
+            "❌ 未能安排客戶通知，"
+            "請查看Render Logs內的 ACTIVATION V7 訊息。"
+        )
+
+    return redirect("/admin", 303)
+    
 # ============================================================
 # ADMIN TEST CUSTOMER ACTIVATION EMAIL
 # ============================================================
