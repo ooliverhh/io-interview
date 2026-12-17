@@ -18304,22 +18304,18 @@ def notify_customer_activation(
         # ----------------------------------------------------
         # SUBMIT BACKGROUND EMAIL
         # ----------------------------------------------------
-
+        
         payload = {
-
-            "uid": uid,
-
-            "product": product,
-
-            "recipient": recipient,
-
-            "subject": subject,
-
-            "text": text_content,
-
-            "html": html_content,
-
-        }
+    "uid": uid,
+    "username": username,          # 见下方说明
+    "recipient": recipient,
+    "product": product,
+    "amount": int(amount),
+    "payment_method": payment_method,
+    "reference": str(reference),
+    "confirmed_time": datetime.now(HK).strftime("%Y-%m-%d %H:%M:%S"),
+    "support_email": support_email,
+}
 
         CUSTOMER_EMAIL_EXECUTOR.submit(
             activation_email_worker_v7,
