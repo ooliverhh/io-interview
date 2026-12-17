@@ -11833,26 +11833,16 @@ def notify_admin_payment(
         )
 
         payload = {
-
-            "uid": customer["id"],
-
-            "username": customer["name"],
-
-            "customer_email": customer_email,
-
-            "amount": int(amount),
-
-            "payment_method": payment_method,
-
-            "reference": str(reference),
-
-            "notification_type": notification_type,
-
-            "notification_time": datetime.now(HK).strftime(
-                "%Y-%m-%d %H:%M:%S"
-            )
-
-        }
+    "uid": customer["id"],
+    "username": customer["name"],
+    "recipient": customer_email,
+    "product": product,
+    "amount": int(amount),
+    "payment_method": payment_method,
+    "reference": str(reference),
+    "confirmed_time": datetime.now(HK).strftime("%Y-%m-%d %H:%M:%S"),
+    "support_email": get_support_email(),
+}
 
         PAYMENT_EMAIL_EXECUTOR.submit(
             payment_email_worker,
