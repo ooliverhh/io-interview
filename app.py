@@ -16199,7 +16199,1369 @@ def v6_product_access():
     {% endfor %}
     """, accounts=accounts)
 
+# ============================================================
+# CUSTOMER PAYMENT CONFIRMATION AND ACTIVATION EMAIL
+# IO 筆試及面試練習室
+# ============================================================
 
+CUSTOMER_PAYMENT_EMAIL_ENABLED = os.getenv(
+    "CUSTOMER_PAYMENT_EMAIL_ENABLED",
+    "true"
+).strip().lower() in (
+    "true",
+    "1",
+    "yes",
+    "on",
+)
+
+
+# ============================================================
+# CUSTOMER PRODUCT INFORMATION
+# ============================================================
+
+CUSTOMER_EMAIL_PRODUCTS = {
+
+    "interview": {
+
+        "name": "IO 無限次模擬面試",
+
+        "short_name": "模擬面試",
+
+        "icon": "🎤",
+
+        "color": "#10665c",
+
+        "background": "#e3f5ec",
+
+        "destination": "/",
+
+        "button": "立即開始模擬面試",
+
+        "description": (
+            "你的模擬面試通行證已成功開通，"
+            "現在可以無限次進行模擬面試練習。"
+        ),
+
+        "features": [
+
+            "六大面試範疇",
+
+            "28分鐘完整限時模擬面試",
+
+            "每次隨機抽取9條面試題目",
+
+            "廣東話、英文及普通話練習",
+
+            "詳細參考答案",
+
+            "作答思考框架",
+
+            "延伸追問",
+
+            "錄音及文字作答",
+
+            "無限次重新抽題",
+
+        ],
+
+        "tips": [
+
+            "建議先嘗試在不參考答案的情況下完成模擬面試。",
+
+            "善用錄音功能，檢視自己的語速、表達及作答結構。",
+
+            "完成練習後，對照參考答案及思考框架。",
+
+            "針對較弱的部分反覆練習，提升臨場應變能力。",
+
+        ],
+
+    },
+
+    "written": {
+
+        "name": "IO 模擬筆試套裝",
+
+        "short_name": "模擬筆試",
+
+        "icon": "📝",
+
+        "color": "#285ea8",
+
+        "background": "#e8f1ff",
+
+        "destination": "/written",
+
+        "button": "立即開始模擬筆試",
+
+        "description": (
+            "你的模擬筆試套裝已成功開通，"
+            "現在可以使用兩套完整模擬筆試及相關練習功能。"
+        ),
+
+        "features": [
+
+            "Mock Examination Set A",
+
+            "Mock Examination Set B",
+
+            "合共10份獨立模擬試卷",
+
+            "英文運用60題",
+
+            "中文運用60題",
+
+            "能力傾向測試60題",
+
+            "中文寫作2題",
+
+            "英文寫作2題",
+
+            "選擇題自動評分及答案解析",
+
+            "作文參考分析及寫作框架",
+
+            "個人考試成績紀錄",
+
+            "無限次重新練習",
+
+        ],
+
+        "tips": [
+
+            "首次練習時，建議按照指定時間完成整份試卷。",
+
+            "完成試卷後，仔細閱讀答案解析及檢討錯題。",
+
+            "針對較弱的語文或推理範疇進行重點練習。",
+
+            "寫作時先建立文章框架，再限時完成整篇文章。",
+
+            "定期重新練習，比較自己的成績及作答速度。",
+
+        ],
+
+    },
+
+}
+
+
+# ============================================================
+# SEND CUSTOMER ACTIVATION EMAIL
+# ============================================================
+
+def send_customer_activation_email(
+    uid,
+    username,
+    recipient,
+    product,
+    amount,
+    payment_method,
+    reference,
+    confirmed_time,
+    support_email
+):
+
+    if not CUSTOMER_PAYMENT_EMAIL_ENABLED:
+
+        return False
+
+    if not EMAIL_ENABLED:
+
+        return False
+
+    if product not in CUSTOMER_EMAIL_PRODUCTS:
+
+        raise ValueError(
+            "Unknown customer activation product."
+        )
+
+    item = CUSTOMER_EMAIL_PRODUCTS[product]
+
+    product_name = item["name"]
+
+    short_name = item["short_name"]
+
+    icon = item["icon"]
+
+    color = item["color"]
+
+    background = item["background"]
+
+    destination = BASE + item["destination"]
+
+    button_text = item["button"]
+
+    description = item["description"]
+
+    formatted_amount = f"HK${amount / 100:,.2f}"
+
+    current_year = datetime.now(HK).year
+
+
+    # ========================================================
+    # EMAIL SUBJECT
+    # ========================================================
+
+    subject = (
+
+        "【IO 筆試及面試練習室】"
+
+        "付款已確認｜"
+
+        f"你的{short_name}已成功開通！"
+
+    )
+
+
+    # ========================================================
+    # PLAIN TEXT EMAIL
+    # ========================================================
+
+    feature_text = "\n".join(
+
+        "✓ " + feature
+
+        for feature in item["features"]
+
+    )
+
+    tips_text = "\n".join(
+
+        f"{number}. {tip}"
+
+        for number, tip in enumerate(
+            item["tips"],
+            start=1
+        )
+
+    )
+
+    text_content = (
+
+        "IO 筆試及面試練習室\n"
+
+        "========================================\n\n"
+
+        "付款已確認，練習權限已開通！\n\n"
+
+        f"親愛的 {username}：\n\n"
+
+        "多謝你選擇 IO 筆試及面試練習室！\n\n"
+
+        "我們已成功核實你的付款，"
+        "並已為你的帳戶開通相關練習權限。\n\n"
+
+        f"{description}\n\n"
+
+        "【訂單資料】\n\n"
+
+        f"用戶名稱：{username}\n"
+
+        f"購買產品：{product_name}\n"
+
+        f"付款金額：{formatted_amount}\n"
+
+        f"付款方式：{payment_method}\n"
+
+        f"訂單編號：{reference}\n"
+
+        f"確認時間：{confirmed_time}（香港時間）\n"
+
+        "使用狀態：已開通\n"
+
+        "練習次數：無限次\n\n"
+
+        "【套裝內容】\n\n"
+
+        f"{feature_text}\n\n"
+
+        "【立即開始練習】\n\n"
+
+        f"{destination}\n\n"
+
+        "如尚未登入，請先登入已購買套裝的帳戶。\n\n"
+
+        "【建議備試方法】\n\n"
+
+        f"{tips_text}\n\n"
+
+        "機會，留俾有準備嘅人。\n\n"
+
+        "每一次練習，都係一次進步嘅機會。\n"
+
+        "祝你備試順利，發揮最佳表現！\n\n"
+
+        "【客戶支援】\n\n"
+
+        f"支援電郵：{support_email}\n\n"
+
+        "如有任何帳戶或使用上的問題，"
+        "請聯絡我們並提供訂單編號。\n\n"
+
+        "請勿向任何人提供密碼或電郵驗證碼。\n\n"
+
+        "========================================\n"
+
+        "IO 筆試及面試練習室\n"
+
+        "此電郵由系統自動發送。\n"
+
+        "本平台為獨立備試工具，並非官方教材。"
+
+    )
+
+
+    # ========================================================
+    # HTML ESCAPING
+    # ========================================================
+
+    safe_username = escape(str(username))
+
+    safe_product = escape(str(product_name))
+
+    safe_reference = escape(str(reference))
+
+    safe_method = escape(str(payment_method))
+
+    safe_time = escape(str(confirmed_time))
+
+    safe_description = escape(str(description))
+
+    safe_support = escape(
+        str(support_email),
+        quote=True
+    )
+
+    safe_destination = escape(
+        destination,
+        quote=True
+    )
+
+    safe_home = escape(
+        BASE,
+        quote=True
+    )
+
+    safe_button = escape(button_text)
+
+
+    # ========================================================
+    # PRODUCT FEATURES
+    # ========================================================
+
+    features_html = "".join(
+
+        f"""
+        <tr>
+
+            <td style="
+                width:28px;
+                vertical-align:top;
+                padding:7px 0;
+                color:{color};
+                font-weight:bold;
+                font-size:17px;
+            ">
+
+                ✓
+
+            </td>
+
+            <td style="
+                padding:7px 0;
+                font-size:15px;
+                line-height:1.7;
+                color:#284a45;
+            ">
+
+                {escape(feature)}
+
+            </td>
+
+        </tr>
+        """
+
+        for feature in item["features"]
+
+    )
+
+
+    # ========================================================
+    # STUDY TIPS
+    # ========================================================
+
+    tips_html = "".join(
+
+        f"""
+        <div style="
+            margin-bottom:14px;
+            font-size:15px;
+            line-height:1.8;
+            color:#284a45;
+        ">
+
+            <strong style="color:{color}">
+
+                {number}.
+
+            </strong>
+
+            {escape(tip)}
+
+        </div>
+        """
+
+        for number, tip in enumerate(
+            item["tips"],
+            start=1
+        )
+
+    )
+
+
+    # ========================================================
+    # PROFESSIONAL HTML EMAIL TEMPLATE
+    # ========================================================
+
+    html_content = f"""
+
+    <!doctype html>
+
+    <html lang="zh-HK">
+
+    <head>
+
+        <meta charset="utf-8">
+
+        <meta name="viewport"
+              content="width=device-width,initial-scale=1">
+
+        <title>付款已確認</title>
+
+    </head>
+
+    <body style="
+        margin:0;
+        padding:20px 10px;
+        background:#f2f7f5;
+        color:#193f3b;
+        font-family:Arial,'PingFang HK',
+        'Microsoft JhengHei',sans-serif;
+    ">
+
+        <div style="
+            max-width:620px;
+            margin:0 auto;
+            background:#ffffff;
+            border:1px solid #d5e4df;
+            border-radius:18px;
+            overflow:hidden;
+        ">
+
+            <!-- BRAND HEADER -->
+
+            <div style="
+                background:#103f3b;
+                padding:32px 20px;
+                text-align:center;
+                color:white;
+            ">
+
+                <div style="
+                    font-size:12px;
+                    letter-spacing:2px;
+                    color:#b9dfd5;
+                    margin-bottom:10px;
+                ">
+
+                    IO EXAM PREPARATION
+
+                </div>
+
+                <h1 style="
+                    font-size:25px;
+                    line-height:1.5;
+                    margin:0;
+                    font-weight:bold;
+                ">
+
+                    IO 筆試及面試練習室
+
+                </h1>
+
+                <p style="
+                    margin:10px 0 0;
+                    color:#d8eee7;
+                    font-size:14px;
+                ">
+
+                    入境事務主任一站式備試平台
+
+                </p>
+
+            </div>
+
+
+            <div style="
+                padding:26px 22px;
+                line-height:1.8;
+            ">
+
+                <!-- PAYMENT SUCCESS -->
+
+                <div style="
+                    text-align:center;
+                    background:{background};
+                    padding:26px 15px;
+                    border-radius:15px;
+                    margin-bottom:25px;
+                ">
+
+                    <div style="
+                        font-size:46px;
+                        line-height:1.3;
+                        margin-bottom:12px;
+                    ">
+
+                        ✅
+
+                    </div>
+
+                    <h2 style="
+                        color:{color};
+                        font-size:23px;
+                        margin:0 0 8px;
+                        line-height:1.5;
+                    ">
+
+                        付款已確認！
+
+                    </h2>
+
+                    <p style="
+                        font-size:17px;
+                        color:{color};
+                        font-weight:bold;
+                        margin:0;
+                    ">
+
+                        你的練習權限已成功開通
+
+                    </p>
+
+                </div>
+
+
+                <!-- GREETING -->
+
+                <p style="font-size:17px">
+
+                    親愛的 <strong>{safe_username}</strong>：
+
+                </p>
+
+                <p>
+
+                    多謝你選擇
+                    <strong>IO 筆試及面試練習室</strong>！
+
+                </p>
+
+                <p>
+
+                    我們已成功核實你的付款，
+                    並已為你的帳戶開通相關練習權限。
+
+                </p>
+
+                <p>
+
+                    {safe_description}
+
+                </p>
+
+
+                <!-- PRODUCT SUMMARY -->
+
+                <div style="
+                    border:2px solid {color};
+                    border-radius:14px;
+                    padding:22px 15px;
+                    margin:24px 0;
+                    text-align:center;
+                ">
+
+                    <div style="
+                        font-size:36px;
+                        margin-bottom:8px;
+                    ">
+
+                        {icon}
+
+                    </div>
+
+                    <h2 style="
+                        font-size:21px;
+                        color:{color};
+                        margin:0 0 10px;
+                    ">
+
+                        {safe_product}
+
+                    </h2>
+
+                    <div style="
+                        display:inline-block;
+                        padding:6px 16px;
+                        border-radius:24px;
+                        background:{background};
+                        color:{color};
+                        font-size:14px;
+                        font-weight:bold;
+                    ">
+
+                        ✓ 已開通 · 無限次練習
+
+                    </div>
+
+                </div>
+
+
+                <!-- ACCESS BUTTON -->
+
+                <div style="
+                    text-align:center;
+                    margin:28px 0;
+                ">
+
+                    <a href="{safe_destination}"
+
+                       style="
+                           display:inline-block;
+                           padding:16px 32px;
+                           border-radius:11px;
+                           background:{color};
+                           color:#ffffff;
+                           text-decoration:none;
+                           font-size:18px;
+                           font-weight:bold;
+                           line-height:1.5;
+                       ">
+
+                        {safe_button} →
+
+                    </a>
+
+                    <p style="
+                        font-size:13px;
+                        color:#617873;
+                        margin-top:12px;
+                    ">
+
+                        如尚未登入，
+                        請先登入已購買套裝的帳戶。
+
+                    </p>
+
+                    <p style="
+                        font-size:13px;
+                        color:#617873;
+                    ">
+
+                        <a href="{safe_home}"
+                           style="color:{color}">
+
+                            返回網站首頁
+
+                        </a>
+
+                    </p>
+
+                </div>
+
+
+                <!-- ORDER DETAILS -->
+
+                <h3 style="
+                    color:#103f3b;
+                    font-size:19px;
+                    margin:28px 0 14px;
+                ">
+
+                    📋 訂單資料
+
+                </h3>
+
+                <table role="presentation"
+                       style="
+                           width:100%;
+                           border-collapse:collapse;
+                           font-size:14px;
+                       ">
+
+                    <tr>
+
+                        <td style="
+                            width:34%;
+                            padding:12px;
+                            background:#edf7f3;
+                            border:1px solid #d5e4df;
+                            font-weight:bold;
+                        ">
+
+                            用戶名稱
+
+                        </td>
+
+                        <td style="
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                            overflow-wrap:anywhere;
+                        ">
+
+                            {safe_username}
+
+                        </td>
+
+                    </tr>
+
+                    <tr>
+
+                        <td style="
+                            padding:12px;
+                            background:#edf7f3;
+                            border:1px solid #d5e4df;
+                            font-weight:bold;
+                        ">
+
+                            購買產品
+
+                        </td>
+
+                        <td style="
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                        ">
+
+                            {safe_product}
+
+                        </td>
+
+                    </tr>
+
+                    <tr>
+
+                        <td style="
+                            padding:12px;
+                            background:#edf7f3;
+                            border:1px solid #d5e4df;
+                            font-weight:bold;
+                        ">
+
+                            付款金額
+
+                        </td>
+
+                        <td style="
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                            color:{color};
+                            font-weight:bold;
+                            font-size:18px;
+                        ">
+
+                            {formatted_amount}
+
+                        </td>
+
+                    </tr>
+
+                    <tr>
+
+                        <td style="
+                            padding:12px;
+                            background:#edf7f3;
+                            border:1px solid #d5e4df;
+                            font-weight:bold;
+                        ">
+
+                            付款方式
+
+                        </td>
+
+                        <td style="
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                        ">
+
+                            {safe_method}
+
+                        </td>
+
+                    </tr>
+
+                    <tr>
+
+                        <td style="
+                            padding:12px;
+                            background:#edf7f3;
+                            border:1px solid #d5e4df;
+                            font-weight:bold;
+                        ">
+
+                            訂單編號
+
+                        </td>
+
+                        <td style="
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                            word-break:break-all;
+                            font-size:13px;
+                        ">
+
+                            {safe_reference}
+
+                        </td>
+
+                    </tr>
+
+                    <tr>
+
+                        <td style="
+                            padding:12px;
+                            background:#edf7f3;
+                            border:1px solid #d5e4df;
+                            font-weight:bold;
+                        ">
+
+                            確認時間
+
+                        </td>
+
+                        <td style="
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                        ">
+
+                            {safe_time}
+
+                            <br>
+
+                            <small>香港時間（UTC+8）</small>
+
+                        </td>
+
+                    </tr>
+
+                    <tr>
+
+                        <td style="
+                            padding:12px;
+                            background:#edf7f3;
+                            border:1px solid #d5e4df;
+                            font-weight:bold;
+                        ">
+
+                            使用狀態
+
+                        </td>
+
+                        <td style="
+                            padding:12px;
+                            border:1px solid #d5e4df;
+                            color:#10665c;
+                            font-weight:bold;
+                        ">
+
+                            ✅ 已開通
+
+                        </td>
+
+                    </tr>
+
+                </table>
+
+
+                <!-- PRODUCT FEATURES -->
+
+                <h3 style="
+                    color:#103f3b;
+                    font-size:19px;
+                    margin:30px 0 12px;
+                ">
+
+                    {icon} 你現在可以使用以下功能
+
+                </h3>
+
+                <div style="
+                    background:#f5f9f8;
+                    padding:15px 20px;
+                    border-radius:12px;
+                ">
+
+                    <table role="presentation"
+                           style="
+                               width:100%;
+                               border-collapse:collapse;
+                           ">
+
+                        {features_html}
+
+                    </table>
+
+                </div>
+
+
+                <!-- STUDY ADVICE -->
+
+                <h3 style="
+                    color:#103f3b;
+                    font-size:19px;
+                    margin:30px 0 12px;
+                ">
+
+                    💡 建議備試方法
+
+                </h3>
+
+                <div style="
+                    padding:18px;
+                    background:#fff8e9;
+                    border-radius:12px;
+                    border-left:4px solid #d4a84f;
+                ">
+
+                    {tips_html}
+
+                </div>
+
+
+                <!-- MOTIVATIONAL MESSAGE -->
+
+                <div style="
+                    margin:28px 0;
+                    background:#103f3b;
+                    color:white;
+                    padding:25px 18px;
+                    text-align:center;
+                    border-radius:15px;
+                ">
+
+                    <p style="
+                        font-weight:bold;
+                        font-size:19px;
+                        margin:0 0 12px;
+                        color:#ffffff;
+                    ">
+
+                        機會，留俾有準備嘅人。
+
+                    </p>
+
+                    <p style="
+                        font-size:15px;
+                        color:#d5eee8;
+                        line-height:1.9;
+                        margin:0;
+                    ">
+
+                        每一次練習，
+                        都係一次進步嘅機會。
+
+                        <br>
+
+                        祝你備試順利，
+                        發揮最佳表現！
+
+                    </p>
+
+                </div>
+
+
+                <!-- CUSTOMER SUPPORT -->
+
+                <div style="
+                    padding:20px;
+                    border-radius:12px;
+                    background:#f2f7f5;
+                    text-align:center;
+                ">
+
+                    <h3 style="
+                        margin:0 0 10px;
+                        color:#103f3b;
+                    ">
+
+                        📧 客戶支援
+
+                    </h3>
+
+                    <p style="font-size:14px">
+
+                        如有任何付款、帳戶或使用上的問題，
+                        歡迎聯絡我們。
+
+                    </p>
+
+                    <a href="mailto:{safe_support}"
+
+                       style="
+                           color:#10665c;
+                           font-size:16px;
+                           font-weight:bold;
+                           text-decoration:underline;
+                           overflow-wrap:anywhere;
+                       ">
+
+                        {safe_support}
+
+                    </a>
+
+                    <p style="
+                        font-size:13px;
+                        color:#617873;
+                        margin-bottom:0;
+                    ">
+
+                        查詢時請提供訂單編號，
+                        以便我們盡快跟進。
+
+                        <br>
+
+                        請勿向任何人提供密碼或電郵驗證碼。
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- EMAIL FOOTER -->
+
+            <div style="
+                background:#edf4f2;
+                text-align:center;
+                padding:24px 15px;
+                color:#617873;
+                font-size:12px;
+                line-height:1.9;
+            ">
+
+                © {current_year} IO 筆試及面試練習室
+
+                <br>
+
+                All Rights Reserved.
+
+                <br><br>
+
+                此電郵由系統自動發送。
+
+                <br>
+
+                本平台為獨立備試工具，
+                並非香港入境事務處官方教材。
+
+                <br>
+
+                <a href="{safe_home}/privacy"
+                   style="color:#10665c">
+
+                    私隱政策 Privacy Policy
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </body>
+
+    </html>
+
+    """
+
+
+    # ========================================================
+    # SEND THROUGH EXISTING GMAIL API
+    # ========================================================
+
+    return send_gmail_message(
+
+        recipient=recipient,
+
+        subject=subject,
+
+        text_content=text_content,
+
+        html_content=html_content
+
+    )
+
+
+# ============================================================
+# CUSTOMER ACTIVATION EMAIL BACKGROUND WORKER
+# ============================================================
+
+def customer_activation_email_worker(payload):
+
+    try:
+
+        success = send_customer_activation_email(
+            **payload
+        )
+
+        if success:
+
+            app.logger.info(
+
+                "[CUSTOMER EMAIL SUCCESS] "
+                "UID=%s Product=%s Reference=%s",
+
+                payload["uid"],
+
+                payload["product"],
+
+                payload["reference"]
+
+            )
+
+            print(
+
+                "[CUSTOMER EMAIL SUCCESS] "
+                f"UID={payload['uid']} "
+                f"Product={payload['product']}",
+
+                flush=True
+
+            )
+
+        else:
+
+            app.logger.warning(
+
+                "[CUSTOMER EMAIL] "
+                "Customer email not submitted. UID=%s",
+
+                payload["uid"]
+
+            )
+
+    except GmailServiceError as error:
+
+        app.logger.error(
+
+            "[CUSTOMER EMAIL FAILED] "
+            "UID=%s Reason=%s",
+
+            payload["uid"],
+
+            error.reason
+
+        )
+
+    except Exception as error:
+
+        app.logger.error(
+
+            "[CUSTOMER EMAIL FAILED] "
+            "UID=%s Error=%s",
+
+            payload["uid"],
+
+            type(error).__name__
+
+        )
+
+
+# ============================================================
+# QUEUE CUSTOMER EMAIL AFTER CONFIRMED PAYMENT
+# ============================================================
+
+def notify_customer_activation(
+    reference,
+    payment_method="轉數快 FPS"
+):
+
+    if not CUSTOMER_PAYMENT_EMAIL_ENABLED:
+
+        app.logger.info(
+            "[CUSTOMER EMAIL] Notifications disabled."
+        )
+
+        return False
+
+    if not EMAIL_ENABLED:
+
+        app.logger.warning(
+            "[CUSTOMER EMAIL] Gmail is not configured."
+        )
+
+        return False
+
+    try:
+
+        # Retrieve the confirmed order and verified customer.
+
+        order = one(
+
+            """
+            SELECT
+
+                o.ref,
+                o.uid,
+                o.amount,
+                o.product,
+                o.paid,
+
+                u.name,
+                u.email,
+                u.email_verified
+
+            FROM orders o
+
+            JOIN users u
+
+            ON u.id=o.uid
+
+            WHERE o.ref=?
+
+            AND o.paid=1
+
+            LIMIT 1
+            """,
+
+            (reference,)
+
+        )
+
+        if not order:
+
+            app.logger.warning(
+                "[CUSTOMER EMAIL] Confirmed order not found."
+            )
+
+            return False
+
+        if order["product"] not in CUSTOMER_EMAIL_PRODUCTS:
+
+            return False
+
+        if order["amount"] <= 0:
+
+            # Do not describe complimentary access
+            # as a completed customer payment.
+
+            return False
+
+        if (
+
+            not order["email"]
+
+            or order["email_verified"] != 1
+
+        ):
+
+            app.logger.warning(
+
+                "[CUSTOMER EMAIL] "
+                "No verified customer email. UID=%s",
+
+                order["uid"]
+
+            )
+
+            return False
+
+        recipient = validate_email(
+
+            order["email"],
+
+            check_deliverability=False,
+
+            allow_smtputf8=False
+
+        ).normalized
+
+        confirmed_time = datetime.now(HK).strftime(
+            "%Y-%m-%d %H:%M:%S"
+        )
+
+        # Obtain all database values before starting
+        # the background thread.
+
+        payload = {
+
+            "uid": order["uid"],
+
+            "username": order["name"],
+
+            "recipient": recipient,
+
+            "product": order["product"],
+
+            "amount": int(order["amount"]),
+
+            "payment_method": payment_method,
+
+            "reference": str(order["ref"]),
+
+            "confirmed_time": confirmed_time,
+
+            "support_email": get_support_email(),
+
+        }
+
+        # Reuse existing background email executor.
+
+        PAYMENT_EMAIL_EXECUTOR.submit(
+
+            customer_activation_email_worker,
+
+            payload
+
+        )
+
+        print(
+
+            "[CUSTOMER EMAIL QUEUED] "
+            f"UID={order['uid']} "
+            f"Product={order['product']}",
+
+            flush=True
+
+        )
+
+        return True
+
+    except EmailNotValidError:
+
+        app.logger.error(
+            "[CUSTOMER EMAIL] Invalid customer email."
+        )
+
+        return False
+
+    except Exception as error:
+
+        app.logger.error(
+
+            "[CUSTOMER EMAIL QUEUE FAILED] "
+            "Error=%s",
+
+            type(error).__name__
+
+        )
+
+        # A notification failure must not reverse
+        # a successfully confirmed payment.
+
+        return False
+        
 # ============================================================
 # FINAL APPLICATION STARTUP
 # ============================================================
