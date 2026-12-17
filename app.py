@@ -3806,21 +3806,65 @@ def install_payments(
                 )
 
             flash("付款證明已刪除。")
+elif new_ref:
 
-        elif new_ref:
+            # =================================================
+            # AUTOMATIC CUSTOMER ACTIVATION EMAIL
+            # =================================================
+
+            customer_email_queued = notify_customer_activation(
+
+                reference=new_ref,
+
+                payment_method="轉數快 FPS"
+
+            )
+
+            # =================================================
+            # EXISTING ADMINISTRATOR PAYMENT NOTIFICATION
+            # =================================================
 
             notify_admin_payment(
+
                 uid=row["uid"],
+
                 amount=amount,
+
                 product=product,
+
                 payment_method="轉數快 FPS（已核實）",
+
                 reference=new_ref,
+
                 notification_type="completed"
+
             )
 
-            flash(
-                f"✅ 已開通「{item['name']}」。"
-            )
+            # =================================================
+            # ADMINISTRATOR CONFIRMATION MESSAGE
+            # =================================================
+
+            if customer_email_queued:
+
+                flash(
+
+                    f"✅ 已成功開通「{item['name']}」。"
+
+                    "客戶付款確認及開通通知已加入發送佇列。"
+
+                )
+
+            else:
+
+                flash(
+
+                    f"✅ 已成功開通「{item['name']}」。"
+
+                    "但未能安排客戶通知電郵，"
+
+                    "請檢查Gmail設定或用戶的電郵驗證狀態。"
+
+                )
 
         elif op == "approve":
 
