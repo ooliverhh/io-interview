@@ -18314,7 +18314,7 @@ def notify_customer_activation(
     "payment_method": payment_method,
     "reference": str(reference),
     "confirmed_time": datetime.now(HK).strftime("%Y-%m-%d %H:%M:%S"),
-    "support_email": support_email,
+    "support_email": get_support_email(),
 }
 
         CUSTOMER_EMAIL_EXECUTOR.submit(
