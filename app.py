@@ -392,7 +392,7 @@ to command greater public confidence in the decisions it makes.
 """
 
 
- A_EN = questions("""
+A_EN = questions("""
 What is the main purpose of the passage?|To evaluate the strengths and limitations of regulatory impact assessment|To argue that all regulation should be abolished|To describe the history of the civil service|To promote the use of voluntary codes over legislation|The passage examines both the rationale for RIA and its limitations.
 What does the passage identify as the primary function of a regulatory impact assessment?|To evaluate the likely consequences of proposed legislation before enactment|To replace the legislature in drafting laws|To increase the number of regulations|To eliminate public consultation|The first paragraph defines RIA as a structured process for evaluating consequences before enactment.
 According to proponents, which of the following is a benefit of RIA?|It enhances transparency and improves regulatory quality|It guarantees that no regulation will ever be challenged|It removes the need for parliamentary scrutiny|It eliminates all administrative costs|The passage states that proponents argue RIA enhances transparency, reduces unintended consequences and improves quality.
