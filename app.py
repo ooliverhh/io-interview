@@ -398,31 +398,35 @@ What does the passage identify as the primary function of a regulatory impact as
 According to proponents, which of the following is a benefit of RIA?|It enhances transparency and improves regulatory quality|It guarantees that no regulation will ever be challenged|It removes the need for parliamentary scrutiny|It eliminates all administrative costs|The passage states that proponents argue RIA enhances transparency, reduces unintended consequences and improves quality.
 What do critics contend about RIA?|It may become a bureaucratic formality under time pressure|It is always too expensive to conduct|It has never been implemented anywhere|It is unconstitutional|The passage says critics contend the process can become a bureaucratic formality, especially under time constraints.
 In the passage, "lighter-touch alternatives" most nearly means:|Less intrusive policy instruments|Instruments that are physically lighter|Options that require less legislation but more enforcement|Alternatives that apply only to small businesses|Context indicates less intrusive instruments such as voluntary codes or public education.
-Which of the following is mentioned as an example of a lighter-touch alternative?|Voluntary codes|Criminal prosecution|Mandatory licensing|Statutory prohibition|The passage explicitly mentions voluntary codes and public education.
 What does the passage say may limit the effectiveness of RIA?|Insufficient institutional capacity and political will|Excessive public consultation|Too much reliable data|The absence of any legislative framework|The fourth paragraph states that effectiveness depends on institutional capacity and political will.
 What do some observers advocate?|Embedding RIA in the earliest stages of policy development|Abolishing RIA altogether|Conducting RIA only after legislation is passed|Restricting RIA to the private sector|The passage says some observers advocate embedding RIA requirements in the earliest stages.
 What does the passage describe as the most significant lesson?|RIA should not be treated as a mere compliance exercise|RIA should be abolished|RIA should be limited to economic regulation|RIA should be conducted only by external consultants|The final paragraph states that RIA should not be regarded as a mere compliance exercise.
-In the passage, "articulate" most nearly means:|Express clearly|Separate into parts|Hesitate|Exaggerate|"Articulate the objectives" means express them clearly.
-The word "compel" in the passage is closest in meaning to:|Force|Allow|Persuade gently|Discourage|"Compel policymakers to consider" means force them to consider.
-What does the author imply about RIA when commissioned only after policy direction is decided?|Its influence on outcomes is severely limited|It becomes more effective|It is legally required|It produces the most reliable data|The passage says their capacity to influence outcomes is severely limited.
 The author's attitude towards RIA can best be described as:|Cautiously supportive|Entirely hostile|Uncritically enthusiastic|Completely indifferent|The author recognises value but notes limitations.
 Which of the following is NOT mentioned as a component of a comprehensive RIA?|A cost-benefit analysis of judicial appointments|Identification of the problem|Comparison of alternative options|Arrangements for monitoring and evaluation|The passage lists problem identification, objectives, options comparison, cost-benefit and monitoring; judicial appointments are not mentioned.
-In the passage, "rigorously" most nearly means:|Thoroughly and strictly|Quickly|Reluctantly|Partially|Rigorously means with thoroughness and strictness.
-Neither the minister nor the permanent secretary ____ willing to comment on the assessment.|was|were|have|being|With neither...nor, the verb agrees with the nearer subject (permanent secretary, singular).
+Neither the minister nor the permanent secretary ____ willing to comment on the assessment.|was|were|have|being|With neither...nor, the verb agrees with the nearer subject, permanent secretary, which is singular.
 The committee recommended that the assessment ____ before any legislative amendment.|be completed|is completed|completes|completing|The mandative subjunctive uses the base form.
 Had the assessment been conducted earlier, the unintended consequences ____ avoided.|could have been|will be|can be|are|Third conditional referring to a hypothetical past.
 Only after the consultation period ____ the full impact of the proposal.|did the department appreciate|the department appreciated|the department appreciating|has appreciate the department|Fronted restrictive expression requires inversion.
 The report was criticised ____ its failure to consider regional disparities.|for|of|with|at|Criticised for is the correct collocation.
+"Not only ____ the cost, but the scheme also improved service quality."|did the proposal reduce|the proposal reduced|the proposal reducing|has the proposal reduce|"Not only" at the beginning requires inversion.
+The report ____ by the committee last week.|was reviewed|were reviewed|has reviewed|reviewing|Singular subject "report" requires singular passive "was reviewed".
+If the department ____ the data earlier, it would have avoided the error.|had analysed|analysed|has analysed|would analyse|Third conditional uses past perfect in the if-clause.
 Which sentence contains an error?|Each of the departments have submitted a response.|Each of the departments has submitted a response.|The department has submitted a response.|Every department has submitted a response.|"Each" requires a singular verb.
 Choose the correct sentence.|The information provided by the agency is consistent with earlier findings.|The information provided by the agency are consistent with earlier findings.|The informations provided by the agency is consistent with earlier findings.|The information provided by the agency have been consistent with earlier findings.|"Information" is uncountable singular.
 Identify the incorrect word: "The proposal will positively effect the operation of the scheme."|effect|positively|proposal|operation|"Affect" is the verb meaning influence; "effect" as a verb means bring about.
+Which sentence contains an error?|The list of recommendations have been published.|The list of recommendations has been published.|The recommendations have been published.|The list was published.|"List" is singular and requires "has".
+Identify the incorrect word: "The new policy will have a significant affect on staff morale."|affect|significant|policy|morale|"Effect" is the noun; "affect" is the verb.
+Which sentence contains an error?|The number of applications have increased.|The number of applications has increased.|A number of applications have increased.|The applications have increased.|"The number" is singular and requires "has".
+Identify the incorrect word: "The manager was complemented for her excellent report."|complemented|excellent|manager|report|"Complimented" means praised; "complemented" means completed or matched.
+Which sentence contains an error?|Between you and I, the report is late.|Between you and me, the report is late.|You and I should review the report.|The report is late.|After a preposition, the object pronoun "me" is required.
 Which of the following is the most concise?|The department will review the policy.|The department will undertake a review of the policy in question.|The department will engage in an activity of policy review.|The department will proceed to carry out the reviewing of the policy.|The direct verb "review" is more concise.
 The assessment revealed shortcomings. ____, the department decided to revise the proposal.|Accordingly|Similarly|For instance|In contrast|"Accordingly" introduces a consequence.
-Which sentence best introduces a paragraph on stakeholder consultation?|Effective policy development requires genuine consultation with affected parties.|The building was repainted last year.|The meeting concluded at noon.|Several staff members attended.|The first introduces the topic of consultation.
+Which sentence best introduces a paragraph on stakeholder consultation?|Effective policy development requires genuine consultation with affected parties.|The building was repainted last year.|The meeting concluded at noon.|Several staff members attended.|The first sentence introduces the topic of consultation.
 Which of the following is most appropriate for a formal report?|The findings suggest that further evaluation is warranted.|The whole thing was pretty messy.|Everybody knew it was a mess.|It was super complicated.|Formal reports require measured, evidence-based language.
-"Not only ____ the cost, but the scheme also improved service quality."|did the proposal reduce|the proposal reduced|the proposal reducing|has the proposal reduce|"Not only" at the beginning requires inversion.
 Which sentence avoids ambiguity?|The officer explained the procedure to the applicant when the latter arrived.|He explained it to him when he arrived.|The officer explained to him when he arrived.|It was explained to him when he arrived.|Naming the parties removes ambiguity.
-Which conclusion is best supported by the passage?|RIA can strengthen policy quality if institutional conditions are favourable.|RIA should be abolished because it is too costly.|RIA guarantees that no policy will fail.|RIA is only relevant in developing economies.|The passage supports a qualified positive conclusion.
+Which sentence is most appropriate for a formal policy document?|The department will implement the revised procedure from 1 April.|The department will get the new procedure going from April.|The department is gonna start the new procedure in April.|The department will kick off the new procedure in April.|Formal register requires precise, neutral wording.
+The trial produced mixed results; ____, the department decided to extend it.|nevertheless|therefore|for example|in addition|"Nevertheless" signals contrast.
+Which sentence best introduces a paragraph on monitoring and evaluation?|Regular monitoring is essential to determine whether the policy is achieving its objectives.|The office moved to a new building last month.|The consultation ended at five o'clock.|Several officials attended the meeting.|The first sentence states the paragraph topic clearly.
 """)
 
 
@@ -457,38 +461,41 @@ A_ZH_PASSAGE = """
 
 
 A_ZH = questions("""
-本文的中心思想是甚麼？|公共服務數碼化應兼顧效率、可及性與問責|政府應全面取消實體櫃位|所有長者均反對電子服務|數碼化必然擴大社會鴻溝|文章強調效率與公平並重。
-根據文章，電子政務的主要好處不包括：|完全消除社會數碼鴻溝|縮短行政程序|降低運作成本|讓市民突破時間及地域限制|數碼鴻溝並未因電子化而消除，反而可能擴大。
-哪些市民可能因數碼化而被邊緣化？|長者、低收入家庭及殘疾人士|高收入專業人士|年輕學生|政府官員|文章第二段明確指出。
-文中「數碼鴻溝」的意思最接近：|不同群體在資訊科技使用上的差距|網絡連線速度|電腦屏幕的尺寸|電子錢包的金額|數碼鴻溝指使用資訊科技能力的差距。
+本文的中心思想是甚麼？|公共服務數碼化應兼顧效率、可及性與問責|政府應全面取消實體櫃位|所有長者均反對電子服務|數碼化必然擴大社會鴻溝|文章末段明確指出三者須兼顧。
+根據文章，電子政務的主要好處不包括：|完全消除社會數碼鴻溝|縮短行政程序|降低運作成本|讓市民突破時間及地域限制|文章指部分市民可能被邊緣化，並非消除鴻溝。
+哪些市民可能因數碼化而被邊緣化？|長者、低收入家庭及殘疾人士|高收入專業人士|年輕學生|政府官員|文章第一段明確列出。
+文中「數碼鴻溝」的意思最接近：|不同群體在資訊科技使用上的差距|網絡連線速度|電腦屏幕的尺寸|電子錢包的金額|指使用資訊科技能力的差距。
 作者對「全面電子化」持甚麼態度？|有所保留，主張保留適量實體櫃位|完全支持，主張立即推行|毫不關心|反對任何科技應用|作者主張保留實體櫃位並提供支援。
-文中「以人為本」的意思是甚麼？|以市民的實際需要為政策出發點|以科技發展為唯一目標|以成本效益為最高原則|以行政效率為優先考慮|以人為本指以人的需要為核心。
+文中「以人為本」的意思是甚麼？|以市民的實際需要為政策出發點|以科技發展為唯一目標|以成本效益為最高原則|以行政效率為優先考慮|指以人的需要為核心。
 哪項並非文章建議的措施？|強制所有市民使用電子服務|提供技術支援及培訓|保留適量實體櫃位|就重大數碼項目公開諮詢|文章沒有建議強制使用。
 下列哪一標題最適合本文？|數碼政務的效率與公平之辨|如何全面取消公共服務|香港資訊科技產業發展史|電子錢包的應用|標題應概括全文主旨。
-下列哪一成語書寫正確？|循序漸進|循序漸近|循緒漸進|循序建進|循序漸進指按部就班。
-選出沒有錯字的詞語。|與時俱進|與時並進|與時具進|與時俱盡|正確為與時俱進。
+文章指出數碼政務還涉及哪些問題？|個人資料保障、系統安全及問責|只涉及成本問題|只涉及網絡速度|只涉及宣傳推廣|第三段明確指出。
+政府應就重大數碼項目進行甚麼？|公開諮詢及風險評估|秘密審批|全面禁止|只作內部通知|第三段末句指出。
+在一間燈光明亮的會議室裡，十幾位穿著正裝的與會者正認真地討論公司的發展方向，每個人都專注地聆聽發言者的________，偶爾在筆記本上記錄重點，整個會議氛圍既專業又有序。|講話|意見|見解|報告|「聆聽發言者的講話」符合會議發言語境。
+「按部就班」的正確寫法是：|按部就班|按步就班|按部就斑|按步就斑|成語「按部就班」指依照一定次序、步驟。
 「因地制宜」的意思是甚麼？|按不同地區的實際情況制定合適措施|所有地區劃一處理|忽略地區差異|只考慮經濟因素|強調按實際環境制定措施。
-「一視同仁」的意思是甚麼？|對所有人採用相同標準|只照顧特定群體|對不同意見置之不理|按關係親疏區別對待|一視同仁指平等對待。
-下列哪一句沒有語病？|政府應定期檢視政策的實際成效。|透過推行新措施，使服務質素有所提升。|他的意見十分重要及非常關鍵。|我們必須防止問題不再惡化。|正確句子結構完整，沒有重複或否定失當。
-「由於資源有限，____。」應填入甚麼？|政府必須審慎分配資源|但是資源十分充足|因此因為資源有限|不但資源有限而且|由於引出原因，下句應交代結果。
-哪一句關聯詞使用正確？|即使面對困難，我們也不應放棄。|即使面對困難，所以我們不放棄。|因為面對困難，但是我們不放棄。|雖然面對困難，因此我們不放棄。|即使與也構成假設讓步關係。
+「審慎」的反義詞是甚麼？|魯莽|謹慎|慎重|小心|「魯莽」行事粗疏欠考慮，與「審慎」相反。
+「匱乏」的意思是甚麼？|缺少|充足|平均|改善|「匱乏」指資源不足、缺少。
+選擇正確的動賓配搭。|履行承諾|穿着承諾|乘搭承諾|飲用承諾|「履行承諾」是正確搭配。
+哪一句關聯詞使用正確？|即使面對困難，我們也不應放棄。|即使面對困難，所以我們不放棄。|因為面對困難，但是我們不放棄。|雖然面對困難，因此我們不放棄。|「即使……也……」構成讓步關係。
 下列哪一句最適合正式公函？|請於指定日期前提交所需文件。|你快啲交齊啲文件。|記住唔好咁遲交嘢。|麻煩你搞掂晒啲嘢啦。|公函應使用正式書面語。
-「當局將____有關措施的成效。」|檢討|刊登於|乘搭|佩服|檢討成效為恰當搭配。
-「這項政策仍有改善____。」|空間|天空|空氣|空置|改善空間為常用搭配。
-哪一句正確使用遞進關係？|他不但工作勤奮，而且樂於助人。|他不但工作勤奮，所以樂於助人。|他不但工作勤奮，但是樂於助人。|他不但工作勤奮，否則樂於助人。|不但與而且表示遞進。
-排列合理次序：甲提出建議；乙發現問題；丙執行方案；丁分析原因。|乙丁甲丙|甲乙丙丁|丙丁甲乙|丁丙乙甲|先發現問題，再分析、建議及執行。
-哪一句最適合作為諮詢報告結語？|本署將整理各方意見，並檢討有關方案。|大家講完就算。|所有意見必然正確。|本署不需要任何意見。|正式結語應交代後續工作。
-「審慎」的反義詞是甚麼？|魯莽|謹慎|慎重|小心|魯莽表示行事欠缺考慮。
-「匱乏」的意思是甚麼？|缺少|充足|平均|改善|匱乏表示不足。
-下列哪一句結構完整而沒有語病？|我們必須提高服務質素。|我們必須增加服務質素的提高。|我們對服務質素進行提高的增加。|透過改革，使服務質素有所提高。|正確句子主謂賓完整。
-「有關部門正____問題的成因。」|研究|乘搭|佩戴|刊印出席|研究問題成因是正確搭配。
-「為確保計劃順利推行，各方應加強____。」|協調|阻礙|分裂|拖延|協調有助不同持份者合作。
-哪一句正確使用條件關係？|只要做好準備，就能減少失誤。|只要做好準備，但是減少失誤。|雖然做好準備，所以減少失誤。|因為做好準備，然而減少失誤。|只要與就構成條件關係。
-哪一句沒有重複累贅？|部門將公布調查結果。|部門將公布公布調查結果。|部門將於未來稍後以後公布結果。|部門將再次重新再公布結果。|正確句子沒有重複的詞語。
-選擇正確的動賓配搭。|履行承諾|穿着承諾|乘搭承諾|飲用承諾|履行承諾是正確搭配。
-哪一句最能保持語氣客觀？|部分受訪者認為服務仍有改善空間。|沒有任何人會反對這項政策。|所有批評必然毫無道理。|這項服務絕對沒有缺點。|部分受訪者清楚限定意見來源和範圍。
+請選出有錯別字的句子：|選舉造勢晚會上，支持者萬頭鑽動，大家高喊口號，展現出對候選人的熱烈支持。|這場藝術展覽精彩紛呈，匯集了來自世界各地的傑出作品，令人目不暇給。|這次國外旅行讓我大開眼界，體驗了不同國家的文化與風俗，收穫滿滿。|面對複雜的談判局勢，他步步為營，確保每一項決定都經過深思熟慮，以免造成損失。|「萬頭鑽動」應作「萬頭攢動」。
+請選出沒有語病的句子：|這位演講者的發言不僅內容豐富，而且生動活潑，深受大家的歡迎。|這次旅行計劃得非常周密，行程安排也很緊湊，可惜天氣突然下雨了。|他昨天去公園散步時，預料到可能會下雨，因此帶了雨傘，結果果然突然下起了大雨。|通過這次比賽，不僅鍛煉了我的能力，而且使我認識到了自己的不足與缺點。|A句主謂賓搭配恰當；B「天氣突然下雨」主謂搭配不當；C「果然」與「突然」矛盾；D「通過……，不僅……」缺主語。
+請選出有語病的句子：|通過今次檢討，使我們更清楚服務的不足。|今次檢討讓我們更清楚服務的不足。|我們在檢討中發現了服務的不足。|檢討結果顯示服務仍有改善空間。|「通過……，使……」令句子缺少主語。
+下列句子中，哪一句的動賓搭配不正確？|我們應該履行諾言，並穿着承諾。|政府應積極回應市民訴求。|部門須嚴格遵守相關規定。|團隊應充分發揮協作精神。|「穿着承諾」動賓搭配不當，應為「實踐承諾」或「履行承諾」。
+請選出有錯別字的句子：|這項政策推行後，社會各界反應熱列，紛紛提出寶貴意見。|這項政策推行後，社會各界反應熱烈，紛紛提出寶貴意見。|這項措施推行後，社會各界反應熱烈，紛紛提出寶貴意見。|這項安排推行後，社會各界反應熱烈，紛紛提出寶貴意見。|「熱列」應作「熱烈」；其餘三句沒有錯別字。
+請選出詞語運用恰當的句子：|他在會議上提出的方案具體可行，獲得多數與會者支持。|他處事魯莽，凡事三思而後行，深受同事敬重。|這份報告內容空洞，論據十分充分，令人信服。|面對突發事故，他手足無措，沉着應變，成功化解危機。|A恰當；B「魯莽」與「三思而後行」矛盾；C「空洞」與「論據充分」矛盾；D「手足無措」與「沉着應變」矛盾。
+請選出沒有錯別字的句子：|政府應廣泛聽取市民意見，並審慎評估政策成效。|政府應廣範聽取市民意見，並審慎評估政策成效。|政府應廣泛聽取市民意建，並審慎評估政策成效。|政府應廣泛聽取市民意見，並審慎評古政策成效。|「廣泛」「意見」「評估」均正確；「廣範」「意建」「評古」為錯別字。
+請選出沒有語病的句子：|政府應定期檢視政策的實際成效。|透過推行新措施，使服務質素有所提升。|他的意見十分重要及非常關鍵。|我們必須防止問題不再惡化。|A結構完整；B「透過……，使……」缺主語；C「十分重要」與「非常關鍵」重複累贅；D「防止……不再」否定失當。
+選出下列句子的正確排列次序。1. 這種創新技術為醫療診斷帶來了突破性的進展 2. 人工智能在醫療領域的應用日益廣泛 3. 使得診斷更加精確和及時 4. 特別是在影像識別和病理分析方面 5. 從而大大提高了治療的成功率|2-4-1-3-5|1-3-5-2-4|1-3-5-4-2|2-4-5-1-3|先總述應用廣泛（2），再舉例（4），指出突破（1），說明效果（3），總結提高成功率（5）。
+排列工作次序：甲評估成效；乙制訂計劃；丙落實措施；丁確立目標。|丁乙丙甲|甲乙丁丙|丙甲乙丁|乙甲丙丁|先確立目標，再制訂、執行和評估。
+哪一句最適合正式報告？|調查結果顯示，部分家庭需要額外支援。|大家都話好辛苦㗎。|我覺得全部人都需要幫手。|呢件事真係不得了。|正式報告需客觀、準確的書面語。
+哪一句最符合正式通知的語氣？|本中心將於星期一暫停開放，敬請留意。|星期一唔好過嚟呀。|你哋自己估星期一開唔開。|我哋可能想休息下。|通知應準確交代時間和安排，語氣莊重。
+哪一句沒有重複累贅？|部門將公布調查結果。|部門將公布公布調查結果。|部門將於未來稍後以後公布結果。|部門將再次重新再公布結果。|直接說「將公布」最簡潔；其餘重複「公布」「稍後以後」「再次重新」。
+哪一句最能保持語氣客觀？|部分受訪者認為服務仍有改善空間。|沒有任何人會反對這項政策。|所有批評必然毫無道理。|這項服務絕對沒有缺點。|「部分受訪者認為」限定意見來源及範圍，語氣客觀。
+哪一句最能避免歧義？|局長向議員解釋政策時，後者提出多項質詢。|他向他解釋政策時，他提出多項質詢。|局長解釋政策時提出多項質詢。|政策被解釋時提出多項質詢。|明確指出「局長」與「議員（後者）」，避免代詞指代不清。
+「這項措施成效顯著。____，部分地區仍面對資源不足的問題。」最適合填入哪個過渡詞？|然而|因此|例如|總之|前後句為轉折關係，用「然而」最恰當。
 """)
-
 
 # ============================================================
 # A3 — APTITUDE TEST
@@ -615,31 +622,35 @@ According to the passage, an age-friendly city is one in which:|Policies and str
 How many domains does the framework typically address?|Eight|Three|Twelve|Five|The passage lists eight domains.
 Which of the following is NOT mentioned as a domain?|Regulation of financial markets|Transportation|Housing|Social participation|Financial market regulation is not among the eight domains.
 According to advocates, who benefits from age-friendly design?|Society as a whole, not only older people|Only older people|Only property developers|Only tourists|The passage says advocates argue it benefits society as a whole.
-What example does the passage give of a design that benefits multiple groups?|Accessible pavements|Reserved parking for luxury cars|Private helipads|Exclusive membership clubs|Accessible pavements are given as an example.
 What do sceptics warn about?|The concept risks becoming a branding exercise|The concept is too expensive to discuss|The concept has no advocates|The concept is legally prohibited|The third paragraph states this warning.
-According to the passage, which of the following is a "deeper structural barrier"?|Inadequate public transport in peripheral districts|The colour of benches|The absence of municipal websites|The size of street signs|The passage lists inadequate transport, unaffordable housing and limited primary healthcare access.
-What is needed to avoid "symbolic rather than substantive change"?|Sustained investment and meaningful involvement of older residents|Occasional publicity events|A single flagship project|Reliance on private developers alone|The passage says sustained investment and meaningful involvement are needed.
+According to the passage, which of the following is a deeper structural barrier?|Inadequate public transport in peripheral districts|The colour of benches|The absence of municipal websites|The size of street signs|The passage lists inadequate transport, unaffordable housing and limited primary healthcare access.
+What is needed to avoid symbolic rather than substantive change?|Sustained investment and meaningful involvement of older residents|Occasional publicity events|A single flagship project|Reliance on private developers alone|The passage says sustained investment and meaningful involvement are needed.
 Why is progress difficult to quantify?|Because the framework encompasses multiple domains and data are often incomplete|Because no indicators exist anywhere|Because older people refuse to participate|Because the framework is too new|The fourth paragraph explains this.
-"Substantive" in the passage most nearly means:|Genuine and meaningful|Superficial|Temporary|Ceremonial|Substantive contrasts with symbolic, meaning real and meaningful.
-"Homogeneous" most nearly means:|Uniform in character|Diverse|Elderly|Wealthy|Homogeneous means uniform or of the same kind.
-What concern does the passage raise about the "language of age-friendliness"?|It can obscure inequality within the older population|It is too technical for officials|It is legally ambiguous|It is inaccessible to younger people|The fifth paragraph raises this concern.
-According to the passage, older people's needs vary according to all of the following EXCEPT:|Their preferred television channels|Income|Health status|Housing tenure|Television preferences are not mentioned.
 What does the author suggest at the end of the passage?|The framework's value depends on sustained investment, participation and evaluation|The framework should be abandoned|The framework has already succeeded everywhere|The framework is only relevant to small towns|The final paragraph states this.
-The word "traction" in the first sentence most nearly means:|Popularity or acceptance|Physical grip|Resistance|Confusion|"Gained considerable traction" means gained popularity.
-Which sentence contains an error?|The number of older residents in the district have increased significantly.|The number of older residents in the district has increased significantly.|A number of older residents have complained about the changes.|The majority of participants were satisfied with the consultation.|"The number of" takes a singular verb.
-Choose the correct sentence.|The data suggest that further investment is required.|The data suggests that further investment are required.|The datas suggest that further investment is required.|The data suggest that further investment are required.|"Data" as plural takes "suggest"; "investment" is singular.
-Which of the following is the most concise?|The council will evaluate the scheme.|The council will undertake an evaluation of the scheme in question.|The council will engage in an activity of scheme evaluation.|The council will proceed to carry out the evaluating of the scheme.|The direct verb is most concise.
-Which sentence best introduces a paragraph on monitoring?|Reliable monitoring is essential for determining whether initiatives deliver genuine improvements.|The city has many parks.|Several councillors attended the meeting.|The building was renovated last year.|The first introduces the topic of monitoring.
-Which sentence is most appropriate for a formal report?|The findings indicate that further evaluation is warranted.|The whole thing was pretty impressive.|Everybody thought it was great.|It was super well received.|Formal reports require measured language.
-"Not only ____ the scheme improve accessibility, but it also enhanced social participation."|did|does|has|was|"Not only" at the beginning requires inversion.
-Which preposition is correct? "The initiative is consistent ____ the framework's objectives."|with|to|for|at|Consistent with is the correct collocation.
-Correct the sentence: "One of the proposals were rejected by the committee."|One of the proposals was rejected by the committee.|One of the proposals have been rejected by the committee.|One of the proposals being rejected by the committee.|One of the proposals are rejected by the committee.|"One" is the singular subject.
-Which sentence uses parallel structure correctly?|The team reviewed the evidence, consulted residents and prepared a report.|The team reviewed the evidence, consulting residents and prepares a report.|The team reviewing the evidence, consulted residents and preparing a report.|The team reviewed the evidence, to consult residents and prepares reports.|All actions use parallel past-tense verbs.
-Which transition best completes the sentence? "The scheme improved accessibility. ____, it did little to address housing affordability."|However|Similarly|For example|In other words|However introduces a contrasting point.
-Which of the following is closest in meaning to "obscure" as used in the passage?|Conceal|Clarify|Highlight|Celebrate|"Obscure inequality" means conceal it.
+The number of older residents in the district ____ increased significantly.|has|have|were|are|The number of takes a singular verb.
+The data ____ that further investment is required.|suggest|suggests|is suggesting|has suggested|Data treated as plural takes suggest.
+One of the proposals ____ rejected by the committee.|was|were|have been|are|One is the singular subject.
+The initiative is consistent ____ the framework's objectives.|with|to|for|at|Consistent with is the correct collocation.
+Not only ____ the scheme improve accessibility, but it also enhanced social participation.|did|does|has|was|Not only at the beginning requires inversion.
+The team reviewed the evidence, consulted residents and ____ a report.|prepared|preparing|prepares|to prepare|Parallel past-tense verbs are required.
+The scheme improved accessibility. ____, it did little to address housing affordability.|However|Similarly|For example|In other words|However introduces a contrasting point.
+The findings ____ that further evaluation is warranted.|indicate|indicates|indicating|indication|Plural findings require indicate.
+Which sentence contains an error?|Each of the proposals have been reviewed.|Each of the proposals has been reviewed.|Each proposal has been reviewed.|Every proposal has been reviewed.|Each requires a singular verb.
+Choose the correct sentence.|The information provided by the agency is consistent with earlier findings.|The information provided by the agency are consistent with earlier findings.|The informations provided by the agency is consistent with earlier findings.|The information provided by the agency have been consistent with earlier findings.|Information is uncountable singular.
+Identify the incorrect word: The new policy will have a significant affect on staff morale.|affect|significant|policy|morale|Effect is the noun; affect is the verb.
+Identify the incorrect word: The manager was complemented for her excellent report.|complemented|excellent|manager|report|Complimented means praised; complemented means completed or matched.
+Which sentence contains an error?|Between you and I, the report is late.|Between you and me, the report is late.|You and I should review the report.|The report is late.|After a preposition, the object pronoun me is required.
+Which sentence contains an error?|The list of recommendations have been published.|The list of recommendations has been published.|The recommendations have been published.|The list was published.|List is singular and requires has.
+Which sentence contains an error?|Neither the minister nor the permanent secretary were willing to comment.|Neither the minister nor the permanent secretary was willing to comment.|The minister and the permanent secretary were willing to comment.|The minister was willing to comment.|With neither...nor, the verb agrees with the nearer subject.
+Which sentence contains an error?|The report was criticised of its failure to consider regional disparities.|The report was criticised for its failure to consider regional disparities.|The report was criticised for failing to consider regional disparities.|The report was criticised because it failed to consider regional disparities.|Criticised for is the correct collocation.
+Which of the following is the most concise?|The council will evaluate the scheme.|The council will undertake an evaluation of the scheme in question.|The council will engage in an activity of scheme evaluation.|The council will proceed to carry out the evaluating of the scheme.|The direct verb evaluate is more concise.
+The assessment revealed shortcomings. ____, the department decided to revise the proposal.|Accordingly|Similarly|For instance|In contrast|Accordingly introduces a consequence.
+Which sentence best introduces a paragraph on stakeholder consultation?|Effective policy development requires genuine consultation with affected parties.|The building was repainted last year.|The meeting concluded at noon.|Several staff members attended.|The first sentence introduces the topic of consultation.
+Which of the following is most appropriate for a formal report?|The findings suggest that further evaluation is warranted.|The whole thing was pretty messy.|Everybody knew it was a mess.|It was super complicated.|Formal reports require measured, evidence-based language.
 Which sentence avoids ambiguity?|The officer explained the procedure to the applicant when the latter arrived.|He explained it to him when he arrived.|The officer explained to him when he arrived.|It was explained to him when he arrived.|Naming the parties removes ambiguity.
-Which recommendation is best supported by the passage?|Embed equity considerations and rigorous evaluation into age-friendly initiatives.|Declare the city age-friendly without further investment.|Abandon the framework entirely.|Restrict the framework to private developments.|The passage supports equity and rigorous evaluation.
-The author's overall attitude towards the framework can best be described as:|Cautiously supportive but critical of superficial implementation|Entirely hostile|Uncritically enthusiastic|Completely indifferent|The author sees value but warns against superficiality.
+Which sentence is most appropriate for a formal policy document?|The department will implement the revised procedure from 1 April.|The department will get the new procedure going from April.|The department is gonna start the new procedure in April.|The department will kick off the new procedure in April.|Formal register requires precise, neutral wording.
+The trial produced mixed results; ____, the department decided to extend it.|nevertheless|therefore|for example|in addition|Nevertheless signals contrast.
+Which sentence best introduces a paragraph on monitoring and evaluation?|Regular monitoring is essential to determine whether the policy is achieving its objectives.|The office moved to a new building last month.|The consultation ended at five o'clock.|Several officials attended the meeting.|The first sentence states the paragraph topic clearly.
 """)
 
 # ============================================================
@@ -678,34 +689,38 @@ B_ZH_PASSAGE = """
 B_ZH = questions("""
 本文主要討論甚麼？|安老服務應採取院舍與社區照顧並行的分層策略|所有長者必須入住院舍|取消家庭照顧安排|長者不應使用社區服務|文章主張多元服務配合不同需要。
 根據文章，大部分長者現時居於何處？|社區|安老院舍|醫院|海外|文章指出大部分長者仍居於社區。
-家庭照顧者面對甚麼困難？|須同時兼顧工作、照顧長者及子女|完全沒有家庭責任|所有服務均免費|工作時間必定縮短|多重責任造成壓力。
+家庭照顧者面對甚麼困難？|須同時兼顧工作、照顧長者及子女|完全沒有家庭責任|所有服務均免費|工作時間必定縮短|多重責任造成沉重時間及精神壓力。
 支持增加院舍宿位的理由不包括：|院舍服務可即時大量增加供應|院舍提供二十四小時專業照顧|院舍對體弱長者較為合適|院舍可紓緩家庭照顧者負擔|文章指出院舍供應難以在短期內大幅增加。
 反對大幅增加院舍宿位的原因包括：|涉及土地、人手及經常性開支|長者人數太少|院舍完全沒有需求|政府不能提供任何服務|文章列出土地、人手及開支等限制。
 哪項是文章建議的社區照顧服務？|暫託服務|取消日間護理中心|減少所有培訓|禁止家庭照顧|文章明確提出暫託服務。
 社區照顧服務面對甚麼問題？|人手不足、地區差異及輪候時間過長|完全沒有需求|所有服務均免費|政府不再資助|文章指出社區照顧同樣面對人手等問題。
 作者認為安老政策的最終目標是甚麼？|提升長者生活質素並維護其尊嚴及自主|只增加服務數量|只減少政府開支|只增加院舍宿位|文章末段指出最終目標。
-「分層的照顧安排」在文中的意思是甚麼？|按不同需要提供不同層次的服務|把所有長者安排在同一層|只提供單一服務|只照顧院舍長者|分層指按需要區分層次。
-下列哪一成語書寫正確？|按部就班|按步就班|按部就斑|按步就斑|正確寫法是按部就班。
-選出沒有錯字的詞語。|一籌莫展|一愁莫展|一籌莫輾|一酬莫展|一籌莫展指想不出辦法。
-「明辨是非」的「辨」意思是甚麼？|分辨|辯論|改變|遺忘|辨指分辨。
-「義不容辭」的意思是甚麼？|道義上不能推辭|故意推辭|按條件接受|完全拒絕|義不容辭表示道義上不能推辭。
-「捨本逐末」是指甚麼？|放棄根本而追求次要事物|集中處理最重要的事情|按計劃逐步完成工作|充分利用所有資源|本是根本，末是次要。
-「迎刃而解」的意思是甚麼？|問題很容易得到解決|事情愈來愈困難|拒絕解決問題|完全沒有準備|比喻問題順利得到解決。
-「審慎」的反義詞是甚麼？|魯莽|謹慎|慎重|小心|魯莽表示行事欠缺考慮。
-「匱乏」的意思是甚麼？|缺少|充足|平均|改善|匱乏表示不足。
-下列哪一句結構完整而沒有語病？|我們必須提高服務質素。|我們必須增加服務質素的提高。|我們對服務質素進行提高的增加。|透過改革，使服務質素有所提高。|正確句子主謂賓完整。
-下列哪一句最適合正式報告？|調查結果顯示，部分家庭需要額外支援。|大家都話好辛苦㗎。|我覺得全部人都需要幫手。|呢件事真係不得了。|正式報告需要客觀及準確的書面表達。
-「有關部門正____問題的成因。」|研究|乘搭|佩戴|刊印出席|研究問題成因是正確搭配。
-「為確保計劃順利推行，各方應加強____。」|協調|阻礙|分裂|拖延|協調有助不同持份者合作。
-哪一句正確使用條件關係？|只要做好準備，就能減少失誤。|只要做好準備，但是減少失誤。|雖然做好準備，所以減少失誤。|因為做好準備，然而減少失誤。|只要與就構成條件關係。
-哪一句沒有重複累贅？|部門將公布調查結果。|部門將公布公布調查結果。|部門將於未來稍後以後公布結果。|部門將再次重新再公布結果。|正確句子沒有重複的詞語。
-選擇正確的動賓配搭。|履行承諾|穿着承諾|乘搭承諾|飲用承諾|履行承諾是正確搭配。
-「政策推行後，當局應定期____市民的意見。」|收集|製造出席|穿過|駕駛|收集意見是常用搭配。
-「縱使資源有限，政府____應照顧弱勢社群。」|仍然|所以|否則|因為|縱使與仍然構成讓步關係。
-哪一句最符合正式通知的語氣？|本中心將於星期一暫停開放，敬請留意。|星期一唔好過嚟呀。|你哋自己估星期一開唔開。|我哋可能想休息下。|通知應準確交代時間和安排。
-排列工作次序：甲評估成效；乙制訂計劃；丙落實措施；丁確立目標。|丁乙丙甲|甲乙丁丙|丙甲乙丁|乙甲丙丁|先確立目標，再制訂、執行和評估。
-「防患於未然」的意思是甚麼？|在問題出現前採取預防措施|待問題惡化才處理|拒絕承認問題存在|完全忽略潛在風險|成語強調事前預防。
-哪一句最能保持語氣客觀？|部分受訪者認為服務仍有改善空間。|沒有任何人會反對這項政策。|所有批評必然毫無道理。|這項服務絕對沒有缺點。|部分受訪者清楚限定意見來源和範圍。
+「分層的照顧安排」在文中的意思是甚麼？|按長者的健康狀況、家庭支援及個人意願提供不同層次服務|把所有長者安排在同一層|只提供單一服務|只照顧院舍長者|分層指按需要區分層次。
+作者對安老服務發展的態度可概括為：|主張院舍與社區照顧互相配合並加強照顧者支援|完全否定院舍服務|只支持私營機構承擔責任|認為政府不應介入|文章強調兩者並非互相排斥，應共同承擔責任。
+在一間燈光明亮的會議室裡，十幾位穿著正裝的與會者正認真地討論公司的發展方向，每個人都專注地聆聽發言者的________，偶爾在筆記本上記錄重點，整個會議氛圍既專業又有序。|講話|意見|見解|報告|「聆聽發言者的講話」符合會議發言語境；「講話」指發言內容。
+「按部就班」的正確寫法是：|按部就班|按步就班|按部就斑|按步就斑|成語「按部就班」指依照一定的次序、步驟。
+「義不容辭」的意思是甚麼？|道義上不能推辭|故意推辭|按條件接受|完全拒絕|「義不容辭」表示道義上不能推辭。
+「審慎」的反義詞是甚麼？|魯莽|謹慎|慎重|小心|「魯莽」行事粗疏欠考慮，與「審慎」相反。
+「匱乏」的意思是甚麼？|缺少|充足|平均|改善|「匱乏」指物資或資源不足、缺少。
+「有關部門正____問題的成因。」|研究|乘搭|佩戴|刊印|「研究成因」是正確動賓搭配。
+「為確保計劃順利推行，各方應加強____。」|協調|阻礙|分裂|拖延|「加強協調」有助不同持份者合作。
+「縱使資源有限，政府____應照顧弱勢社群。」|仍然|所以|否則|因為|「縱使……仍然……」構成讓步關係。
+請選出有錯別字的句子：|選舉造勢晚會上，支持者萬頭鑽動，大家高喊口號，展現出對候選人的熱烈支持。|這場藝術展覽精彩紛呈，匯集了來自世界各地的傑出作品，令人目不暇給。|這次國外旅行讓我大開眼界，體驗了不同國家的文化與風俗，收穫滿滿。|面對複雜的談判局勢，他步步為營，確保每一項決定都經過深思熟慮，以免造成損失。|「萬頭鑽動」應作「萬頭攢動」；「攢動」指聚集、湧動。
+請選出沒有語病的句子：|這位演講者的發言不僅內容豐富，而且生動活潑，深受大家的歡迎。|這次旅行計劃得非常周密，行程安排也很緊湊，可惜天氣突然下雨了。|他昨天去公園散步時，預料到可能會下雨，因此帶了雨傘，結果果然突然下起了大雨。|通過這次比賽，不僅鍛煉了我的能力，而且使我認識到了自己的不足與缺點。|A句主謂賓搭配恰當；B「天氣突然下雨」主謂搭配不當；C「果然」與「突然」矛盾；D「通過……，不僅……」缺主語。
+請選出沒有語病的句子：|我們必須提高服務質素。|我們必須增加服務質素的提高。|我們對服務質素進行提高的增加。|透過改革，使服務質素有所提高。|A句結構完整；B、C句式雜糅及重複；D「透過……，使……」導致缺主語。
+請選出有錯別字的句子：|他做事一向按步就班，從不急于求成。|這項措施旨在防患於未然，減少意外發生。|面對困局，他仍能明辨是非，堅守原則。|這次合作進展順利，雙方都感到十分滿意。|「按步就班」應作「按部就班」。
+請選出詞語運用恰當的句子：|他在會議上提出的方案具體可行，獲得多數與會者支持。|他處事魯莽，凡事三思而後行，深受同事敬重。|這份報告內容空洞，論據十分充分，令人信服。|面對突發事故，他手足無措，沉着應變，成功化解危機。|A恰當；B「魯莽」與「三思而後行」矛盾；C「空洞」與「論據充分」矛盾；D「手足無措」與「沉着應變」矛盾。
+下列句子中，哪一句的動賓搭配不正確？|我們應該履行諾言，並穿着承諾。|政府應積極回應市民訴求。|部門須嚴格遵守相關規定。|團隊應充分發揮協作精神。|「穿着承諾」動賓搭配不當，應為「實踐承諾」或「履行承諾」。
+請選出有語病的句子：|通過今次檢討，使我們更清楚服務的不足。|今次檢討讓我們更清楚服務的不足。|我們在檢討中發現了服務的不足。|檢討結果顯示服務仍有改善空間。|「通過……，使……」令句子缺少主語。
+請選出沒有錯別字的句子：|這項政策推行後，社會各界反應熱烈，紛紛提出寶貴意見。|這項政策推行後，社會各界反應熱烈，紛紛提出保貴意見。|這項政策推行後，社會各界反應熱列，紛紛提出寶貴意見。|這項政策推行後，社會各界反應熱烈，紛紛提出寶貴意建。|「寶貴意見」正確；「保貴」「熱列」「意建」均為錯別字。
+選出下列句子的正確排列次序。1. 這種創新技術為醫療診斷帶來了突破性的進展 2. 人工智能在醫療領域的應用日益廣泛 3. 使得診斷更加精確和及時 4. 特別是在影像識別和病理分析方面 5. 從而大大提高了治療的成功率|2-4-1-3-5|1-3-5-2-4|1-3-5-4-2|2-4-5-1-3|先總述人工智能應用廣泛（2），再舉影像及病理為例（4），接着指出突破性進展（1），說明效果（3），最後總結提高成功率（5）。
+排列工作次序：甲評估成效；乙制訂計劃；丙落實措施；丁確立目標。|丁乙丙甲|甲乙丁丙|丙甲乙丁|乙甲丙丁|先確立目標（丁），再制訂計劃（乙）、落實措施（丙），最後評估成效（甲）。
+哪一句最適合正式報告？|調查結果顯示，部分家庭需要額外支援。|大家都話好辛苦㗎。|我覺得全部人都需要幫手。|呢件事真係不得了。|正式報告需客觀、準確的書面語。
+哪一句最符合正式通知的語氣？|本中心將於星期一暫停開放，敬請留意。|星期一唔好過嚟呀。|你哋自己估星期一開唔開。|我哋可能想休息下。|通知應準確交代時間和安排，語氣莊重。
+哪一句沒有重複累贅？|部門將公布調查結果。|部門將公布公布調查結果。|部門將於未來稍後以後公布結果。|部門將再次重新再公布結果。|直接說「將公布」最簡潔；其餘重複「公布」「稍後以後」「再次重新」。
+哪一句最能保持語氣客觀？|部分受訪者認為服務仍有改善空間。|沒有任何人會反對這項政策。|所有批評必然毫無道理。|這項服務絕對沒有缺點。|「部分受訪者認為」限定意見來源及範圍，語氣客觀。
+哪一句最能避免歧義？|局長向議員解釋政策時，後者提出多項質詢。|他向他解釋政策時，他提出多項質詢。|局長解釋政策時提出多項質詢。|政策被解釋時提出多項質詢。|明確指出「局長」與「議員（後者）」，避免代詞指代不清。
+「這項措施成效顯著。____，部分地區仍面對資源不足的問題。」最適合填入哪個過渡詞？|然而|因此|例如|總之|前後句為轉折關係，用「然而」最恰當。
 """)
 
 
