@@ -392,7 +392,7 @@ to command greater public confidence in the decisions it makes.
 """
 
 
-A_EN = questions("""
+ A_EN = questions("""
 What is the main purpose of the passage?|To evaluate the strengths and limitations of regulatory impact assessment|To argue that all regulation should be abolished|To describe the history of the civil service|To promote the use of voluntary codes over legislation|The passage examines both the rationale for RIA and its limitations.
 What does the passage identify as the primary function of a regulatory impact assessment?|To evaluate the likely consequences of proposed legislation before enactment|To replace the legislature in drafting laws|To increase the number of regulations|To eliminate public consultation|The first paragraph defines RIA as a structured process for evaluating consequences before enactment.
 According to proponents, which of the following is a benefit of RIA?|It enhances transparency and improves regulatory quality|It guarantees that no regulation will ever be challenged|It removes the need for parliamentary scrutiny|It eliminates all administrative costs|The passage states that proponents argue RIA enhances transparency, reduces unintended consequences and improves quality.
@@ -416,8 +416,6 @@ Choose the correct sentence.|The information provided by the agency is consisten
 Identify the incorrect word: "The proposal will positively effect the operation of the scheme."|effect|positively|proposal|operation|"Affect" is the verb meaning influence; "effect" as a verb means bring about.
 Which sentence contains an error?|The list of recommendations have been published.|The list of recommendations has been published.|The recommendations have been published.|The list was published.|"List" is singular and requires "has".
 Identify the incorrect word: "The new policy will have a significant affect on staff morale."|affect|significant|policy|morale|"Effect" is the noun; "affect" is the verb.
-Which sentence contains an error?|The number of applications have increased.|The number of applications has increased.|A number of applications have increased.|The applications have increased.|"The number" is singular and requires "has".
-Identify the incorrect word: "The manager was complemented for her excellent report."|complemented|excellent|manager|report|"Complimented" means praised; "complemented" means completed or matched.
 Which sentence contains an error?|Between you and I, the report is late.|Between you and me, the report is late.|You and I should review the report.|The report is late.|After a preposition, the object pronoun "me" is required.
 Which of the following is the most concise?|The department will review the policy.|The department will undertake a review of the policy in question.|The department will engage in an activity of policy review.|The department will proceed to carry out the reviewing of the policy.|The direct verb "review" is more concise.
 The assessment revealed shortcomings. ____, the department decided to revise the proposal.|Accordingly|Similarly|For instance|In contrast|"Accordingly" introduces a consequence.
@@ -425,8 +423,6 @@ Which sentence best introduces a paragraph on stakeholder consultation?|Effectiv
 Which of the following is most appropriate for a formal report?|The findings suggest that further evaluation is warranted.|The whole thing was pretty messy.|Everybody knew it was a mess.|It was super complicated.|Formal reports require measured, evidence-based language.
 Which sentence avoids ambiguity?|The officer explained the procedure to the applicant when the latter arrived.|He explained it to him when he arrived.|The officer explained to him when he arrived.|It was explained to him when he arrived.|Naming the parties removes ambiguity.
 Which sentence is most appropriate for a formal policy document?|The department will implement the revised procedure from 1 April.|The department will get the new procedure going from April.|The department is gonna start the new procedure in April.|The department will kick off the new procedure in April.|Formal register requires precise, neutral wording.
-The trial produced mixed results; ____, the department decided to extend it.|nevertheless|therefore|for example|in addition|"Nevertheless" signals contrast.
-Which sentence best introduces a paragraph on monitoring and evaluation?|Regular monitoring is essential to determine whether the policy is achieving its objectives.|The office moved to a new building last month.|The consultation ended at five o'clock.|Several officials attended the meeting.|The first sentence states the paragraph topic clearly.
 """)
 
 
@@ -641,16 +637,12 @@ Identify the incorrect word: The new policy will have a significant affect on st
 Identify the incorrect word: The manager was complemented for her excellent report.|complemented|excellent|manager|report|Complimented means praised; complemented means completed or matched.
 Which sentence contains an error?|Between you and I, the report is late.|Between you and me, the report is late.|You and I should review the report.|The report is late.|After a preposition, the object pronoun me is required.
 Which sentence contains an error?|The list of recommendations have been published.|The list of recommendations has been published.|The recommendations have been published.|The list was published.|List is singular and requires has.
-Which sentence contains an error?|Neither the minister nor the permanent secretary were willing to comment.|Neither the minister nor the permanent secretary was willing to comment.|The minister and the permanent secretary were willing to comment.|The minister was willing to comment.|With neither...nor, the verb agrees with the nearer subject.
-Which sentence contains an error?|The report was criticised of its failure to consider regional disparities.|The report was criticised for its failure to consider regional disparities.|The report was criticised for failing to consider regional disparities.|The report was criticised because it failed to consider regional disparities.|Criticised for is the correct collocation.
 Which of the following is the most concise?|The council will evaluate the scheme.|The council will undertake an evaluation of the scheme in question.|The council will engage in an activity of scheme evaluation.|The council will proceed to carry out the evaluating of the scheme.|The direct verb evaluate is more concise.
-The assessment revealed shortcomings. ____, the department decided to revise the proposal.|Accordingly|Similarly|For instance|In contrast|Accordingly introduces a consequence.
-Which sentence best introduces a paragraph on stakeholder consultation?|Effective policy development requires genuine consultation with affected parties.|The building was repainted last year.|The meeting concluded at noon.|Several staff members attended.|The first sentence introduces the topic of consultation.
-Which of the following is most appropriate for a formal report?|The findings suggest that further evaluation is warranted.|The whole thing was pretty messy.|Everybody knew it was a mess.|It was super complicated.|Formal reports require measured, evidence-based language.
+Which sentence best introduces a paragraph on monitoring?|Reliable monitoring is essential for determining whether initiatives deliver genuine improvements.|The city has many parks.|Several councillors attended the meeting.|The building was renovated last year.|The first introduces the topic of monitoring.
+Which sentence is most appropriate for a formal report?|The findings indicate that further evaluation is warranted.|The whole thing was pretty impressive.|Everybody thought it was great.|It was super well received.|Formal reports require measured language.
 Which sentence avoids ambiguity?|The officer explained the procedure to the applicant when the latter arrived.|He explained it to him when he arrived.|The officer explained to him when he arrived.|It was explained to him when he arrived.|Naming the parties removes ambiguity.
 Which sentence is most appropriate for a formal policy document?|The department will implement the revised procedure from 1 April.|The department will get the new procedure going from April.|The department is gonna start the new procedure in April.|The department will kick off the new procedure in April.|Formal register requires precise, neutral wording.
 The trial produced mixed results; ____, the department decided to extend it.|nevertheless|therefore|for example|in addition|Nevertheless signals contrast.
-Which sentence best introduces a paragraph on monitoring and evaluation?|Regular monitoring is essential to determine whether the policy is achieving its objectives.|The office moved to a new building last month.|The consultation ended at five o'clock.|Several officials attended the meeting.|The first sentence states the paragraph topic clearly.
 """)
 
 # ============================================================
