@@ -411,12 +411,12 @@ The report was criticised ____ its failure to consider regional disparities.|for
 "Not only ____ the cost, but the scheme also improved service quality."|did the proposal reduce|the proposal reduced|the proposal reducing|has the proposal reduce|"Not only" at the beginning requires inversion.
 The report ____ by the committee last week.|was reviewed|were reviewed|has reviewed|reviewing|Singular subject "report" requires singular passive "was reviewed".
 If the department ____ the data earlier, it would have avoided the error.|had analysed|analysed|has analysed|would analyse|Third conditional uses past perfect in the if-clause.
-Which sentence contains an error?|Each of the departments have submitted a response.|Each of the departments has submitted a response.|The department has submitted a response.|Every department has submitted a response.|"Each" requires a singular verb.
+Identify the sentence that contains a grammatical error.|Each of the departments have submitted a response.|Each of the departments has submitted a response.|The department has submitted a response.|Every department has submitted a response.|"Each" requires a singular verb.
 Choose the correct sentence.|The information provided by the agency is consistent with earlier findings.|The information provided by the agency are consistent with earlier findings.|The informations provided by the agency is consistent with earlier findings.|The information provided by the agency have been consistent with earlier findings.|"Information" is uncountable singular.
 Identify the incorrect word: "The proposal will positively effect the operation of the scheme."|effect|positively|proposal|operation|"Affect" is the verb meaning influence; "effect" as a verb means bring about.
-Which sentence contains an error?|The list of recommendations have been published.|The list of recommendations has been published.|The recommendations have been published.|The list was published.|"List" is singular and requires "has".
+Which sentence is grammatically incorrect?|The list of recommendations have been published.|The list of recommendations has been published.|The recommendations have been published.|The list was published.|"List" is singular and requires "has".
 Identify the incorrect word: "The new policy will have a significant affect on staff morale."|affect|significant|policy|morale|"Effect" is the noun; "affect" is the verb.
-Which sentence contains an error?|Between you and I, the report is late.|Between you and me, the report is late.|You and I should review the report.|The report is late.|After a preposition, the object pronoun "me" is required.
+Select the sentence containing an error.|Between you and I, the report is late.|Between you and me, the report is late.|You and I should review the report.|The report is late.|After a preposition, the object pronoun "me" is required.
 Which of the following is the most concise?|The department will review the policy.|The department will undertake a review of the policy in question.|The department will engage in an activity of policy review.|The department will proceed to carry out the reviewing of the policy.|The direct verb "review" is more concise.
 The assessment revealed shortcomings. ____, the department decided to revise the proposal.|Accordingly|Similarly|For instance|In contrast|"Accordingly" introduces a consequence.
 Which sentence best introduces a paragraph on stakeholder consultation?|Effective policy development requires genuine consultation with affected parties.|The building was repainted last year.|The meeting concluded at noon.|Several staff members attended.|The first sentence introduces the topic of consultation.
@@ -479,20 +479,15 @@ A_ZH = questions("""
 請選出沒有語病的句子：|這位演講者的發言不僅內容豐富，而且生動活潑，深受大家的歡迎。|這次旅行計劃得非常周密，行程安排也很緊湊，可惜天氣突然下雨了。|他昨天去公園散步時，預料到可能會下雨，因此帶了雨傘，結果果然突然下起了大雨。|通過這次比賽，不僅鍛煉了我的能力，而且使我認識到了自己的不足與缺點。|A句主謂賓搭配恰當；B「天氣突然下雨」主謂搭配不當；C「果然」與「突然」矛盾；D「通過……，不僅……」缺主語。
 請選出有語病的句子：|通過今次檢討，使我們更清楚服務的不足。|今次檢討讓我們更清楚服務的不足。|我們在檢討中發現了服務的不足。|檢討結果顯示服務仍有改善空間。|「通過……，使……」令句子缺少主語。
 下列句子中，哪一句的動賓搭配不正確？|我們應該履行諾言，並穿着承諾。|政府應積極回應市民訴求。|部門須嚴格遵守相關規定。|團隊應充分發揮協作精神。|「穿着承諾」動賓搭配不當，應為「實踐承諾」或「履行承諾」。
-請選出有錯別字的句子：|這項政策推行後，社會各界反應熱列，紛紛提出寶貴意見。|這項政策推行後，社會各界反應熱烈，紛紛提出寶貴意見。|這項措施推行後，社會各界反應熱烈，紛紛提出寶貴意見。|這項安排推行後，社會各界反應熱烈，紛紛提出寶貴意見。|「熱列」應作「熱烈」；其餘三句沒有錯別字。
-請選出詞語運用恰當的句子：|他在會議上提出的方案具體可行，獲得多數與會者支持。|他處事魯莽，凡事三思而後行，深受同事敬重。|這份報告內容空洞，論據十分充分，令人信服。|面對突發事故，他手足無措，沉着應變，成功化解危機。|A恰當；B「魯莽」與「三思而後行」矛盾；C「空洞」與「論據充分」矛盾；D「手足無措」與「沉着應變」矛盾。
-請選出沒有錯別字的句子：|政府應廣泛聽取市民意見，並審慎評估政策成效。|政府應廣範聽取市民意見，並審慎評估政策成效。|政府應廣泛聽取市民意建，並審慎評估政策成效。|政府應廣泛聽取市民意見，並審慎評古政策成效。|「廣泛」「意見」「評估」均正確；「廣範」「意建」「評古」為錯別字。
-請選出沒有語病的句子：|政府應定期檢視政策的實際成效。|透過推行新措施，使服務質素有所提升。|他的意見十分重要及非常關鍵。|我們必須防止問題不再惡化。|A結構完整；B「透過……，使……」缺主語；C「十分重要」與「非常關鍵」重複累贅；D「防止……不再」否定失當。
+請選出含有錯別字的句子：|這項政策推行後，社會各界反應熱列，紛紛提出寶貴意見。|這項政策推行後，社會各界反應熱烈，紛紛提出寶貴意見。|這項措施推行後，社會各界反應熱烈，紛紛提出寶貴意見。|這項安排推行後，社會各界反應熱烈，紛紛提出寶貴意見。|「熱列」應作「熱烈」。
+下列哪一句沒有語病？|政府應定期檢視政策的實際成效。|透過推行新措施，使服務質素有所提升。|他的意見十分重要及非常關鍵。|我們必須防止問題不再惡化。|A結構完整；B「透過……，使……」缺主語；C重複累贅；D否定失當。
 選出下列句子的正確排列次序。1. 這種創新技術為醫療診斷帶來了突破性的進展 2. 人工智能在醫療領域的應用日益廣泛 3. 使得診斷更加精確和及時 4. 特別是在影像識別和病理分析方面 5. 從而大大提高了治療的成功率|2-4-1-3-5|1-3-5-2-4|1-3-5-4-2|2-4-5-1-3|先總述應用廣泛（2），再舉例（4），指出突破（1），說明效果（3），總結提高成功率（5）。
 排列工作次序：甲評估成效；乙制訂計劃；丙落實措施；丁確立目標。|丁乙丙甲|甲乙丁丙|丙甲乙丁|乙甲丙丁|先確立目標，再制訂、執行和評估。
 哪一句最適合正式報告？|調查結果顯示，部分家庭需要額外支援。|大家都話好辛苦㗎。|我覺得全部人都需要幫手。|呢件事真係不得了。|正式報告需客觀、準確的書面語。
 哪一句最符合正式通知的語氣？|本中心將於星期一暫停開放，敬請留意。|星期一唔好過嚟呀。|你哋自己估星期一開唔開。|我哋可能想休息下。|通知應準確交代時間和安排，語氣莊重。
 哪一句沒有重複累贅？|部門將公布調查結果。|部門將公布公布調查結果。|部門將於未來稍後以後公布結果。|部門將再次重新再公布結果。|直接說「將公布」最簡潔；其餘重複「公布」「稍後以後」「再次重新」。
 哪一句最能保持語氣客觀？|部分受訪者認為服務仍有改善空間。|沒有任何人會反對這項政策。|所有批評必然毫無道理。|這項服務絕對沒有缺點。|「部分受訪者認為」限定意見來源及範圍，語氣客觀。
-哪一句最能避免歧義？|局長向議員解釋政策時，後者提出多項質詢。|他向他解釋政策時，他提出多項質詢。|局長解釋政策時提出多項質詢。|政策被解釋時提出多項質詢。|明確指出「局長」與「議員（後者）」，避免代詞指代不清。
-「這項措施成效顯著。____，部分地區仍面對資源不足的問題。」最適合填入哪個過渡詞？|然而|因此|例如|總之|前後句為轉折關係，用「然而」最恰當。
 """)
-
 # ============================================================
 # A3 — APTITUDE TEST
 # ============================================================
@@ -631,12 +626,12 @@ Not only ____ the scheme improve accessibility, but it also enhanced social part
 The team reviewed the evidence, consulted residents and ____ a report.|prepared|preparing|prepares|to prepare|Parallel past-tense verbs are required.
 The scheme improved accessibility. ____, it did little to address housing affordability.|However|Similarly|For example|In other words|However introduces a contrasting point.
 The findings ____ that further evaluation is warranted.|indicate|indicates|indicating|indication|Plural findings require indicate.
-Which sentence contains an error?|Each of the proposals have been reviewed.|Each of the proposals has been reviewed.|Each proposal has been reviewed.|Every proposal has been reviewed.|Each requires a singular verb.
+Identify the sentence that contains a grammatical error.|Each of the proposals have been reviewed.|Each of the proposals has been reviewed.|Each proposal has been reviewed.|Every proposal has been reviewed.|Each requires a singular verb.
 Choose the correct sentence.|The information provided by the agency is consistent with earlier findings.|The information provided by the agency are consistent with earlier findings.|The informations provided by the agency is consistent with earlier findings.|The information provided by the agency have been consistent with earlier findings.|Information is uncountable singular.
 Identify the incorrect word: The new policy will have a significant affect on staff morale.|affect|significant|policy|morale|Effect is the noun; affect is the verb.
 Identify the incorrect word: The manager was complemented for her excellent report.|complemented|excellent|manager|report|Complimented means praised; complemented means completed or matched.
-Which sentence contains an error?|Between you and I, the report is late.|Between you and me, the report is late.|You and I should review the report.|The report is late.|After a preposition, the object pronoun me is required.
-Which sentence contains an error?|The list of recommendations have been published.|The list of recommendations has been published.|The recommendations have been published.|The list was published.|List is singular and requires has.
+Select the sentence containing an error.|Between you and I, the report is late.|Between you and me, the report is late.|You and I should review the report.|The report is late.|After a preposition, the object pronoun me is required.
+Which sentence is grammatically incorrect?|The list of recommendations have been published.|The list of recommendations has been published.|The recommendations have been published.|The list was published.|List is singular and requires has.
 Which of the following is the most concise?|The council will evaluate the scheme.|The council will undertake an evaluation of the scheme in question.|The council will engage in an activity of scheme evaluation.|The council will proceed to carry out the evaluating of the scheme.|The direct verb evaluate is more concise.
 Which sentence best introduces a paragraph on monitoring?|Reliable monitoring is essential for determining whether initiatives deliver genuine improvements.|The city has many parks.|Several councillors attended the meeting.|The building was renovated last year.|The first introduces the topic of monitoring.
 Which sentence is most appropriate for a formal report?|The findings indicate that further evaluation is warranted.|The whole thing was pretty impressive.|Everybody thought it was great.|It was super well received.|Formal reports require measured language.
@@ -644,7 +639,6 @@ Which sentence avoids ambiguity?|The officer explained the procedure to the appl
 Which sentence is most appropriate for a formal policy document?|The department will implement the revised procedure from 1 April.|The department will get the new procedure going from April.|The department is gonna start the new procedure in April.|The department will kick off the new procedure in April.|Formal register requires precise, neutral wording.
 The trial produced mixed results; ____, the department decided to extend it.|nevertheless|therefore|for example|in addition|Nevertheless signals contrast.
 """)
-
 # ============================================================
 # B2 — 中文運用
 # ============================================================
@@ -689,30 +683,26 @@ B_ZH = questions("""
 作者認為安老政策的最終目標是甚麼？|提升長者生活質素並維護其尊嚴及自主|只增加服務數量|只減少政府開支|只增加院舍宿位|文章末段指出最終目標。
 「分層的照顧安排」在文中的意思是甚麼？|按長者的健康狀況、家庭支援及個人意願提供不同層次服務|把所有長者安排在同一層|只提供單一服務|只照顧院舍長者|分層指按需要區分層次。
 作者對安老服務發展的態度可概括為：|主張院舍與社區照顧互相配合並加強照顧者支援|完全否定院舍服務|只支持私營機構承擔責任|認為政府不應介入|文章強調兩者並非互相排斥，應共同承擔責任。
-在一間燈光明亮的會議室裡，十幾位穿著正裝的與會者正認真地討論公司的發展方向，每個人都專注地聆聽發言者的________，偶爾在筆記本上記錄重點，整個會議氛圍既專業又有序。|講話|意見|見解|報告|「聆聽發言者的講話」符合會議發言語境；「講話」指發言內容。
-「按部就班」的正確寫法是：|按部就班|按步就班|按部就斑|按步就斑|成語「按部就班」指依照一定的次序、步驟。
+在一間燈光明亮的會議室裡，十幾位穿著正裝的與會者正認真地討論公司的發展方向，每個人都專注地聆聽發言者的________，偶爾在筆記本上記錄重點，整個會議氛圍既專業又有序。|講話|意見|見解|報告|「聆聽發言者的講話」符合會議發言語境。
+「按部就班」的正確寫法是：|按部就班|按步就班|按部就斑|按步就斑|成語「按部就班」指依照一定次序、步驟。
 「義不容辭」的意思是甚麼？|道義上不能推辭|故意推辭|按條件接受|完全拒絕|「義不容辭」表示道義上不能推辭。
 「審慎」的反義詞是甚麼？|魯莽|謹慎|慎重|小心|「魯莽」行事粗疏欠考慮，與「審慎」相反。
-「匱乏」的意思是甚麼？|缺少|充足|平均|改善|「匱乏」指物資或資源不足、缺少。
+「匱乏」的意思是甚麼？|缺少|充足|平均|改善|「匱乏」指資源不足、缺少。
 「有關部門正____問題的成因。」|研究|乘搭|佩戴|刊印|「研究成因」是正確動賓搭配。
 「為確保計劃順利推行，各方應加強____。」|協調|阻礙|分裂|拖延|「加強協調」有助不同持份者合作。
 「縱使資源有限，政府____應照顧弱勢社群。」|仍然|所以|否則|因為|「縱使……仍然……」構成讓步關係。
-請選出有錯別字的句子：|選舉造勢晚會上，支持者萬頭鑽動，大家高喊口號，展現出對候選人的熱烈支持。|這場藝術展覽精彩紛呈，匯集了來自世界各地的傑出作品，令人目不暇給。|這次國外旅行讓我大開眼界，體驗了不同國家的文化與風俗，收穫滿滿。|面對複雜的談判局勢，他步步為營，確保每一項決定都經過深思熟慮，以免造成損失。|「萬頭鑽動」應作「萬頭攢動」；「攢動」指聚集、湧動。
+請選出有錯別字的句子：|選舉造勢晚會上，支持者萬頭鑽動，大家高喊口號，展現出對候選人的熱烈支持。|這場藝術展覽精彩紛呈，匯集了來自世界各地的傑出作品，令人目不暇給。|這次國外旅行讓我大開眼界，體驗了不同國家的文化與風俗，收穫滿滿。|面對複雜的談判局勢，他步步為營，確保每一項決定都經過深思熟慮，以免造成損失。|「萬頭鑽動」應作「萬頭攢動」。
 請選出沒有語病的句子：|這位演講者的發言不僅內容豐富，而且生動活潑，深受大家的歡迎。|這次旅行計劃得非常周密，行程安排也很緊湊，可惜天氣突然下雨了。|他昨天去公園散步時，預料到可能會下雨，因此帶了雨傘，結果果然突然下起了大雨。|通過這次比賽，不僅鍛煉了我的能力，而且使我認識到了自己的不足與缺點。|A句主謂賓搭配恰當；B「天氣突然下雨」主謂搭配不當；C「果然」與「突然」矛盾；D「通過……，不僅……」缺主語。
-請選出沒有語病的句子：|我們必須提高服務質素。|我們必須增加服務質素的提高。|我們對服務質素進行提高的增加。|透過改革，使服務質素有所提高。|A句結構完整；B、C句式雜糅及重複；D「透過……，使……」導致缺主語。
-請選出有錯別字的句子：|他做事一向按步就班，從不急于求成。|這項措施旨在防患於未然，減少意外發生。|面對困局，他仍能明辨是非，堅守原則。|這次合作進展順利，雙方都感到十分滿意。|「按步就班」應作「按部就班」。
+下列哪一句沒有語病？|我們必須提高服務質素。|我們必須增加服務質素的提高。|我們對服務質素進行提高的增加。|透過改革，使服務質素有所提高。|A結構完整；B、C句式雜糅；D「透過……，使……」缺主語。
+請選出含有錯別字的句子：|他做事一向按步就班，從不急于求成。|這項措施旨在防患於未然，減少意外發生。|面對困局，他仍能明辨是非，堅守原則。|這次合作進展順利，雙方都感到十分滿意。|「按步就班」應作「按部就班」。
 請選出詞語運用恰當的句子：|他在會議上提出的方案具體可行，獲得多數與會者支持。|他處事魯莽，凡事三思而後行，深受同事敬重。|這份報告內容空洞，論據十分充分，令人信服。|面對突發事故，他手足無措，沉着應變，成功化解危機。|A恰當；B「魯莽」與「三思而後行」矛盾；C「空洞」與「論據充分」矛盾；D「手足無措」與「沉着應變」矛盾。
 下列句子中，哪一句的動賓搭配不正確？|我們應該履行諾言，並穿着承諾。|政府應積極回應市民訴求。|部門須嚴格遵守相關規定。|團隊應充分發揮協作精神。|「穿着承諾」動賓搭配不當，應為「實踐承諾」或「履行承諾」。
-請選出有語病的句子：|通過今次檢討，使我們更清楚服務的不足。|今次檢討讓我們更清楚服務的不足。|我們在檢討中發現了服務的不足。|檢討結果顯示服務仍有改善空間。|「通過……，使……」令句子缺少主語。
-請選出沒有錯別字的句子：|這項政策推行後，社會各界反應熱烈，紛紛提出寶貴意見。|這項政策推行後，社會各界反應熱烈，紛紛提出保貴意見。|這項政策推行後，社會各界反應熱列，紛紛提出寶貴意見。|這項政策推行後，社會各界反應熱烈，紛紛提出寶貴意建。|「寶貴意見」正確；「保貴」「熱列」「意建」均為錯別字。
-選出下列句子的正確排列次序。1. 這種創新技術為醫療診斷帶來了突破性的進展 2. 人工智能在醫療領域的應用日益廣泛 3. 使得診斷更加精確和及時 4. 特別是在影像識別和病理分析方面 5. 從而大大提高了治療的成功率|2-4-1-3-5|1-3-5-2-4|1-3-5-4-2|2-4-5-1-3|先總述人工智能應用廣泛（2），再舉影像及病理為例（4），接着指出突破性進展（1），說明效果（3），最後總結提高成功率（5）。
-排列工作次序：甲評估成效；乙制訂計劃；丙落實措施；丁確立目標。|丁乙丙甲|甲乙丁丙|丙甲乙丁|乙甲丙丁|先確立目標（丁），再制訂計劃（乙）、落實措施（丙），最後評估成效（甲）。
+選出下列句子的正確排列次序。1. 這種創新技術為醫療診斷帶來了突破性的進展 2. 人工智能在醫療領域的應用日益廣泛 3. 使得診斷更加精確和及時 4. 特別是在影像識別和病理分析方面 5. 從而大大提高了治療的成功率|2-4-1-3-5|1-3-5-2-4|1-3-5-4-2|2-4-5-1-3|先總述應用廣泛（2），再舉例（4），指出突破（1），說明效果（3），總結提高成功率（5）。
+排列工作次序：甲評估成效；乙制訂計劃；丙落實措施；丁確立目標。|丁乙丙甲|甲乙丁丙|丙甲乙丁|乙甲丙丁|先確立目標，再制訂、執行和評估。
 哪一句最適合正式報告？|調查結果顯示，部分家庭需要額外支援。|大家都話好辛苦㗎。|我覺得全部人都需要幫手。|呢件事真係不得了。|正式報告需客觀、準確的書面語。
 哪一句最符合正式通知的語氣？|本中心將於星期一暫停開放，敬請留意。|星期一唔好過嚟呀。|你哋自己估星期一開唔開。|我哋可能想休息下。|通知應準確交代時間和安排，語氣莊重。
 哪一句沒有重複累贅？|部門將公布調查結果。|部門將公布公布調查結果。|部門將於未來稍後以後公布結果。|部門將再次重新再公布結果。|直接說「將公布」最簡潔；其餘重複「公布」「稍後以後」「再次重新」。
 哪一句最能保持語氣客觀？|部分受訪者認為服務仍有改善空間。|沒有任何人會反對這項政策。|所有批評必然毫無道理。|這項服務絕對沒有缺點。|「部分受訪者認為」限定意見來源及範圍，語氣客觀。
-哪一句最能避免歧義？|局長向議員解釋政策時，後者提出多項質詢。|他向他解釋政策時，他提出多項質詢。|局長解釋政策時提出多項質詢。|政策被解釋時提出多項質詢。|明確指出「局長」與「議員（後者）」，避免代詞指代不清。
-「這項措施成效顯著。____，部分地區仍面對資源不足的問題。」最適合填入哪個過渡詞？|然而|因此|例如|總之|前後句為轉折關係，用「然而」最恰當。
 """)
 
 
